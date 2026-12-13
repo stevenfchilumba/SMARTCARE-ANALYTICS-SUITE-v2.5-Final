@@ -1,0 +1,17 @@
+SmartCare ART Register & QA/QI Analytics Suite (v2.5) is an automated, browser-based HIV/ART clinical intelligence platform designed to transform raw SmartCare ART Registers, PEPFAR MER QA/QI reports, and DISA laboratory extracts into actionable patient-level and facility-level insights—without manual spreadsheet calculations. Built around Zambia National HIV/AIDS and WHO guidelines, it automates viral load scheduling, retention and cohort tracking (TX_CURR, TX_ML, IIT, RTT, LTFU), AHF benchmarks, PBFW and paediatric/adolescent monitoring, and multi-format reporting in an interactive 3D workspace.
+
+Concept, Clinical Design & Creation
+
+Conceived and created by Mr. Steven Chilumba, Clinical Officer General & ART Provider, to empower frontline clinicians and data teams with fast, accurate, and accessible point-of-care analytics.
+
+Connect & Support
+
+Phone / WhatsApp: +260 961 288 735 / +260 951 850 123
+
+Email: stevenfchilumba@outlook.com
+
+Facebook: Steven Chilumba
+
+X (Twitter): Mr. Steven Chilumba
+
+Instagram: @Mr.Steven_Chilumba
