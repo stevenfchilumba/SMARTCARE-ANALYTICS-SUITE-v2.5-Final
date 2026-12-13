@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SMARTCARE ART REGISTER & QA/QI ANALYTICS SUITE (v2.5)</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-main: #eef3fb;
+  --bg-card: #ffffff;
+  --bg-elevated: #f8faff;
+  --bg-sidebar: linear-gradient(180deg, #0f172a 0%, #1e293b 55%, #0f2942 100%);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-color: rgba(15, 23, 42, 0.11);
+  --accent: #2563eb;
+  --accent-2: #7c3aed;
+  --accent-3: #06b6d4;
+  --shadow-3d: 0 12px 26px -6px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(37, 99, 235, 0.08), inset 0 1px 0 rgba(255,255,255,0.9);
+  --shadow-3d-hover: 0 20px 36px -8px rgba(37, 99, 235, 0.25), 0 8px 16px -4px rgba(124, 58, 237, 0.14), inset 0 1px 0 rgba(255,255,255,1);
+  --card-border-bottom: 4px solid #cbd5e1;
+  --font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-size-base: 14px;
+  --font-style-base: normal;
+  --marquee-bg: linear-gradient(90deg, #1d4ed8, #7c3aed, #0891b2);
+  --marquee-text: #ffffff;
+  --marquee-speed: 34s;
+  --cat-grad-1: #1d4ed8;
+  --cat-grad-2: #7c3aed;
+  --cat-header-text: #ffffff;
+  --table-pad-y: 9px;
+  --table-pad-x: 11px;
+  --card-pad: 16px;
+  --grid-gap: 14px;
+}
+
+body.dark-mode {
+  --bg-main: #090e1a;
+  --bg-card: #11192c;
+  --bg-elevated: #17223b;
+  --bg-sidebar: linear-gradient(180deg, #060a14 0%, #0f172a 60%, #141e36 100%);
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-color: rgba(148, 163, 184, 0.18);
+  --shadow-3d: 0 14px 30px -6px rgba(0, 0, 0, 0.65), 0 4px 12px rgba(59, 130, 246, 0.15), inset 0 1px 0 rgba(255,255,255,0.08);
+  --shadow-3d-hover: 0 22px 40px -6px rgba(59, 130, 246, 0.32), inset 0 1px 0 rgba(255,255,255,0.16);
+  --card-border-bottom: 4px solid #334155;
+}
+
+body.theme-flat {
+  --shadow-3d: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-3d-hover: 0 4px 12px rgba(0,0,0,0.12);
+  --card-border-bottom: 1px solid var(--border-color);
+}
+
+body.theme-lines {
+  --shadow-3d: none;
+  --shadow-3d-hover: none;
+  --card-border-bottom: 2px solid var(--accent);
+}
+
+body.view-compact { --table-pad-y: 5px; --table-pad-x: 7px; --card-pad: 11px; --grid-gap: 9px; }
+body.view-ultra { --table-pad-y: 3px; --table-pad-x: 5px; --card-pad: 8px; --grid-gap: 7px; font-size: 12px; }
+body.view-spacious { --table-pad-y: 13px; --table-pad-x: 15px; --card-pad: 22px; --grid-gap: 20px; }
+body.view-presentation { --table-pad-y: 14px; --table-pad-x: 16px; --card-pad: 24px; --grid-gap: 22px; font-size: 16px; }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  font-style: var(--font-style-base);
+  background: var(--bg-main);
+  color: var(--text-primary);
+  transition: background 0.25s ease, color 0.25s ease;
+  overflow-x: hidden;
+}
+
+.top-utility-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  flex-wrap: wrap;
+}
+.brand-block { display: flex; align-items: center; gap: 12px; }
+.brand-badge {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #7c3aed, #06b6d4);
+  color: #fff; display: grid; place-items: center;
+  font-weight: 800; font-size: 16px;
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.35);
+}
+.app-title {
+  margin: 0; font-size: 17px; font-weight: 800; letter-spacing: 0.4px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.app-subtitle { margin: 1px 0 0; font-size: 11.5px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.6px; }
+
+.header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pill-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 13px; border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated); color: var(--text-primary);
+  font-family: inherit; font-size: 12.5px; font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255,255,255,0.5);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.pill-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(37, 99, 235, 0.22); }
+.pill-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #ffffff; border-color: transparent; }
+.pill-btn.danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; border-color: transparent; }
+
+.marquee-strip {
+  width: 100%; overflow: hidden;
+  background: var(--marquee-bg); color: var(--marquee-text);
+  padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.marquee-track {
+  display: inline-block; white-space: nowrap; padding-left: 100%;
+  font-size: 19px; font-weight: 700; letter-spacing: 0.5px;
+  animation: scrollMarquee var(--marquee-speed) linear infinite;
+}
+.marquee-strip:hover .marquee-track { animation-play-state: paused; }
+@keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+.facility-bar {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px; padding: 10px 18px;
+  background: var(--bg-card); border-bottom: 1px solid var(--border-color);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+}
+.fac-chip {
+  background: var(--bg-elevated); border: 1px solid var(--border-color);
+  border-radius: 10px; padding: 7px 12px; display: flex; flex-direction: column;
+}
+.fac-chip span { font-size: 10.5px; text-transform: uppercase; font-weight: 700; color: var(--text-muted); letter-spacing: 0.5px; }
+.fac-chip strong { font-size: 13.5px; font-weight: 800; color: var(--text-primary); margin-top: 2px; }
+
+.app-shell { display: flex; min-height: calc(100vh - 140px); }
+
+.sidebar {
+  width: 285px; min-width: 285px;
+  background: var(--bg-sidebar); color: #f8fafc;
+  display: flex; flex-direction: column;
+  transition: width 0.25s ease, min-width 0.25s ease;
+  box-shadow: 6px 0 24px rgba(15, 23, 42, 0.22); z-index: 900;
+}
+.sidebar.collapsed { width: 72px; min-width: 72px; }
+.sidebar-toggle-row { display: flex; justify-content: flex-end; padding: 10px 12px 4px; }
+.sidebar-collapse-btn {
+  background: rgba(255,255,255,0.12); color: #fff;
+  border: 1px solid rgba(255,255,255,0.18); border-radius: 8px;
+  padding: 5px 10px; cursor: pointer; font-weight: 700;
+}
+
+.profile-board { padding: 12px 16px 16px; border-bottom: 1px solid rgba(255,255,255,0.12); text-align: center; }
+.sidebar.collapsed .profile-details, .sidebar.collapsed .nav-label { display: none; }
+.avatar-ring {
+  width: 78px; height: 78px; margin: 0 auto 10px; border-radius: 50%; padding: 3px;
+  background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
+  box-shadow: 0 8px 20px rgba(56, 189, 248, 0.35); position: relative; cursor: pointer;
+}
+.sidebar.collapsed .avatar-ring { width: 44px; height: 44px; }
+.avatar-ring img, .avatar-placeholder {
+  width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+  background: #1e293b; display: grid; place-items: center;
+  font-weight: 800; font-size: 22px; color: #38bdf8;
+}
+.profile-name { font-weight: 800; font-size: 13.5px; letter-spacing: 0.4px; margin: 2px 0; }
+.profile-title { font-size: 11px; color: #93c5fd; font-weight: 700; margin-bottom: 6px; }
+.profile-meta { font-size: 11px; color: #cbd5e1; line-height: 1.5; word-break: break-word; }
+
+.nav-list { padding: 10px 10px 24px; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; }
+.nav-item {
+  display: flex; align-items: center; gap: 11px; padding: 10px 12px;
+  border-radius: 11px; border: 1px solid transparent; background: transparent;
+  color: #e2e8f0; font-family: inherit; font-size: 12.5px; font-weight: 600;
+  text-align: left; cursor: pointer; transition: all 0.18s ease; position: relative;
+}
+.nav-item:hover { background: rgba(255,255,255,0.1); transform: translateX(3px); }
+.nav-item.active {
+  background: linear-gradient(135deg, #2563eb, #7c3aed); color: #ffffff;
+  font-weight: 700; box-shadow: 0 8px 18px rgba(37, 99, 235, 0.42);
+}
+.nav-icon { font-size: 16px; min-width: 22px; text-align: center; }
+
+.main-content { flex: 1; padding: 18px 22px 48px; min-width: 0; }
+
+.upload-hero {
+  max-width: 980px; margin: 18px auto;
+  background: var(--bg-card); border-radius: 22px; padding: 30px;
+  box-shadow: var(--shadow-3d); border: 1px solid var(--border-color);
+  border-bottom: var(--card-border-bottom);
+}
+.upload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 20px; }
+.drop-zone {
+  border: 2px dashed var(--accent); border-radius: 16px; padding: 24px 18px;
+  text-align: center; background: var(--bg-elevated); cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.drop-zone:hover, .drop-zone.dragover { transform: translateY(-4px); box-shadow: var(--shadow-3d-hover); border-color: var(--accent-2); }
+.drop-zone h4 { margin: 8px 0 4px; font-size: 15px; }
+.drop-zone p { margin: 0; font-size: 12px; color: var(--text-muted); }
+.file-status-pill {
+  display: inline-block; margin-top: 10px; padding: 4px 10px;
+  border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  background: rgba(37, 99, 235, 0.12); color: var(--accent);
+}
+
+.progress-wrap { margin-top: 22px; background: var(--bg-elevated); border-radius: 14px; padding: 14px 18px; border: 1px solid var(--border-color); }
+.progress-bar-outer { width: 100%; height: 16px; border-radius: 999px; background: rgba(148, 163, 184, 0.25); overflow: hidden; margin-top: 8px; }
+.progress-bar-inner { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #7c3aed, #06b6d4, #10b981); transition: width 0.2s ease; }
+
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: var(--grid-gap); margin-bottom: 18px; }
+.kpi-card {
+  position: relative; background: var(--bg-card); border-radius: 18px; padding: var(--card-pad);
+  border: 1px solid var(--border-color); border-bottom: 5px solid var(--card-accent, #2563eb);
+  box-shadow: var(--shadow-3d); cursor: pointer; transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  overflow: hidden;
+}
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px;
+  background: linear-gradient(90deg, var(--card-accent, #2563eb), var(--card-accent-2, #7c3aed));
+}
+.kpi-card:hover { transform: translateY(-6px) rotateX(2deg) rotateY(-1.5deg); box-shadow: var(--shadow-3d-hover); }
+.kpi-card.selected-card { outline: 3px solid var(--accent); transform: translateY(-4px); }
+.kpi-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-secondary); margin-bottom: 4px; }
+.kpi-layperson { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.35; }
+.kpi-value { font-size: 28px; font-weight: 800; line-height: 1.1; color: var(--text-primary); }
+.kpi-sub { margin-top: 8px; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+
+@keyframes pulseRed {
+  0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+  50% { opacity: 0.45; transform: scale(1.08); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+.attn-dot { position: absolute; top: 12px; right: 12px; width: 13px; height: 13px; border-radius: 50%; background: #ef4444; animation: pulseRed 1.2s infinite; }
+.attn-ribbon {
+  position: absolute; top: 0; left: 0; right: 0;
+  background: linear-gradient(90deg, #dc2626, #ef4444, #b91c1c);
+  color: #fff; font-size: 10px; font-weight: 800; text-align: center;
+  padding: 2px 6px; letter-spacing: 0.8px; animation: pulseRed 1.3s infinite;
+}
+body.hide-alerts .attn-dot, body.hide-alerts .attn-ribbon { display: none !important; }
+
+.val-red, .badge-red { color: #dc2626 !important; font-weight: 800; }
+.pill-red { background: rgba(220, 38, 38, 0.14); color: #dc2626; border: 1px solid rgba(220, 38, 38, 0.35); padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 11.5px; }
+.val-yellow, .badge-yellow { color: #b45309 !important; font-weight: 800; }
+body.dark-mode .val-yellow { color: #fbbf24 !important; }
+.pill-yellow { background: rgba(245, 158, 11, 0.18); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.45); padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 11.5px; }
+body.dark-mode .pill-yellow { color: #fcd34d; }
+.pill-green { background: rgba(16, 185, 129, 0.14); color: #047857; border: 1px solid rgba(16, 185, 129, 0.35); padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11.5px; }
+body.dark-mode .pill-green { color: #34d399; }
+
+.category-drawer {
+  background: var(--bg-card); border-radius: 18px; border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-3d); margin-top: 10px; margin-bottom: 24px; overflow: hidden;
+  animation: slideDownDrawer 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes slideDownDrawer { from { opacity: 0; transform: translateY(-16px) scaleY(0.96); } to { opacity: 1; transform: translateY(0) scaleY(1); } }
+.category-header-bar {
+  background: linear-gradient(135deg, var(--cat-grad-1), var(--cat-grad-2));
+  color: var(--cat-header-text); padding: 14px 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.category-header-bar h3 { margin: 0; font-size: 16px; font-weight: 800; color: inherit; }
+.category-header-bar p { margin: 2px 0 0; font-size: 12px; opacity: 0.92; color: inherit; }
+
+.list-toolbar {
+  padding: 12px 16px; background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-color);
+  display: flex; flex-wrap: wrap; gap: 9px; align-items: center;
+}
+.list-toolbar input, .list-toolbar select {
+  padding: 7px 11px; border-radius: 9px; border: 1px solid var(--border-color);
+  background: var(--bg-card); color: var(--text-primary); font-family: inherit; font-size: 12.5px;
+}
+.list-toolbar input[type="search"] { min-width: 220px; flex: 1; }
+
+.table-scroll-box { max-height: 62vh; overflow: auto; position: relative; }
+.category-drawer.fullscreen-drawer { position: fixed; inset: 12px; z-index: 2500; margin: 0; display: flex; flex-direction: column; }
+.category-drawer.fullscreen-drawer .table-scroll-box { max-height: none; flex: 1; }
+table.client-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+table.client-table thead th {
+  position: sticky; top: 0; z-index: 20;
+  background: linear-gradient(135deg, var(--cat-grad-1), var(--cat-grad-2));
+  color: var(--cat-header-text); padding: 10px 10px; text-align: left;
+  font-weight: 800; font-size: 11.5px; text-transform: uppercase;
+  letter-spacing: 0.35px; white-space: nowrap; border-bottom: 2px solid rgba(255,255,255,0.25);
+}
+table.client-table tbody td { padding: var(--table-pad-y) var(--table-pad-x); border-bottom: 1px solid var(--border-color); vertical-align: middle; white-space: nowrap; }
+table.client-table tbody tr:hover { background: rgba(37, 99, 235, 0.07); }
+.missing-locator { background: rgba(239, 68, 68, 0.12); color: #dc2626; padding: 2px 6px; border-radius: 6px; font-weight: 700; font-size: 11px; }
+
+.viz-panel { background: var(--bg-card); border-radius: 18px; padding: 18px; border: 1px solid var(--border-color); box-shadow: var(--shadow-3d); }
+.viz-canvas-stage {
+  position: relative; width: 100%; height: 70vh; min-height: 460px; max-height: 820px;
+  margin-top: 14px; padding: 14px; border-radius: 16px;
+  background: var(--bg-elevated); border: 1px solid var(--border-color);
+}
+.viz-panel.fullscreen-viz { position: fixed; inset: 10px; z-index: 2600; display: flex; flex-direction: column; }
+.viz-panel.fullscreen-viz .viz-canvas-stage { height: calc(100vh - 180px); max-height: none; }
+
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
+.settings-card { background: var(--bg-card); border-radius: 18px; padding: 18px; border: 1px solid var(--border-color); box-shadow: var(--shadow-3d); }
+.settings-card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 800; color: var(--accent); }
+.setting-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 13px; }
+.setting-row label { font-size: 12.5px; font-weight: 700; color: var(--text-secondary); }
+.setting-row select, .setting-row input[type="text"], .setting-row input[type="number"] {
+  padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border-color);
+  background: var(--bg-elevated); color: var(--text-primary); font-family: inherit; font-size: 13px;
+}
+
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(9, 14, 26, 0.72);
+  backdrop-filter: blur(6px); z-index: 5000; display: none; place-items: center; padding: 18px;
+}
+.modal-backdrop.open { display: grid; }
+.support-modal {
+  max-width: 560px; width: 100%;
+  background: linear-gradient(145deg, #ffffff, #eef2ff); color: #0f172a;
+  border-radius: 24px; padding: 28px; box-shadow: 0 28px 60px rgba(0,0,0,0.45);
+  border: 2px solid #3b82f6; text-align: center;
+}
+.momo-box { background: #ffffff; border-radius: 14px; padding: 14px; margin: 12px 0; border: 1px solid #cbd5e1; text-align: left; font-size: 14px; line-height: 1.6; }
+
+.col-picker-box { display: none; padding: 12px 16px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); flex-wrap: wrap; gap: 10px; }
+.col-picker-box.open { display: flex; }
+.col-check-label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; background: var(--bg-elevated); padding: 4px 9px; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer; }
+
+@media print {
+  .top-utility-bar, .marquee-strip, .sidebar, .list-toolbar, .header-controls { display: none !important; }
+  .main-content { padding: 0; }
+  .table-scroll-box { max-height: none; overflow: visible; }
+}
+</style>
+</head>
+<body>
+
+<header class="top-utility-bar">
+  <div class="brand-block">
+    <div class="brand-badge">SC</div>
+    <div>
+      <h1 class="app-title">SMARTCARE ART REGISTER &amp; QA/QI ANALYTICS SUITE</h1>
+      <p class="app-subtitle">CREATED BY STEVEN CHILUMBA - ART PROVIDER • v2.5 CLINICAL INTELLIGENCE PLATFORM</p>
+    </div>
+  </div>
+  <div class="header-controls">
+    <button class="pill-btn" id="btnToggleDark" onclick="toggleDarkMode()">🌙 Dark / Light</button>
+    <button class="pill-btn active" id="btnToggle3D" onclick="toggle3DMode()">🧊 3D Theme: ON</button>
+    <button class="pill-btn" id="btnPeriodScope" onclick="toggleAttendedScope()">📅 Attended: Report Date</button>
+    <button class="pill-btn" onclick="openModule('settings')">⚙️ Settings</button>
+    <button class="pill-btn danger" onclick="resetAllData()">🗑️ Reset Data</button>
+  </div>
+</header>
+
+<div class="marquee-strip" id="marqueeStrip">
+  <div class="marquee-track" id="marqueeTrack">
+    CREATED BY STEVEN CHILUMBA - +260961288735/+260951850123 – STEVENFCHILUMBA@OUTLOOK.COM – FB: STEVEN CHILUMBA – X: MR. STEVEN CHILUMBA – INSTAGRAM: MR. STEVEN_CHILUMBA &nbsp;&nbsp;&nbsp; • &nbsp;&nbsp;&nbsp; SMARTCARE ART REGISTER &amp; QA/QI ANALYTICS SUITE (v2.5)
+  </div>
+</div>
+
+<section class="facility-bar" id="facilityBar">
+  <div class="fac-chip"><span>Facility Name</span><strong id="metaFacility">Awaiting Upload...</strong></div>
+  <div class="fac-chip"><span>District</span><strong id="metaDistrict">—</strong></div>
+  <div class="fac-chip"><span>Province</span><strong id="metaProvince">—</strong></div>
+  <div class="fac-chip"><span>Reporting Period</span><strong id="metaPeriod">—</strong></div>
+  <div class="fac-chip"><span>Report Date</span><strong id="metaReportDate">—</strong></div>
+  <div class="fac-chip"><span>Loaded Records</span><strong id="metaCounts">ART: 0 | QA/QI: 0</strong></div>
+</section>
+
+<div class="app-shell">
+  <aside class="sidebar" id="leftSidebar">
+    <div class="sidebar-toggle-row">
+      <button class="sidebar-collapse-btn" onclick="toggleSidebar()" title="Collapse/Expand Menu">☰</button>
+    </div>
+    <div class="profile-board">
+      <div class="avatar-ring" onclick="document.getElementById('avatarInput').click()" title="Click to upload profile photo">
+        <img id="avatarImg" style="display:none;" alt="Steven Chilumba" />
+        <div class="avatar-placeholder" id="avatarPlaceholder">SC</div>
+      </div>
+      <input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
+      <div class="profile-details">
+        <div class="profile-name">MR. STEVEN CHILUMBA</div>
+        <div class="profile-title">CLINICAL OFFICER GENERAL – ART PROVIDER</div>
+        <div class="profile-meta">
+          📞 0961288735 / 0951850123<br/>
+          ✉️ STEVENFCHILUMBA@OUTLOOK.COM<br/>
+          FB: STEVEN CHILUMBA • X: MR. STEVEN CHILUMBA
+        </div>
+      </div>
+    </div>
+    <nav class="nav-list" id="navMenu"></nav>
+  </aside>
+
+  <main class="main-content" id="mainViewport"></main>
+</div>
+
+<div class="modal-backdrop" id="supportModal">
+  <div class="support-modal">
+    <div style="font-size:40px;">☕💙</div>
+    <h2 style="margin:8px 0 6px;font-size:22px;font-weight:800;color:#1d4ed8;">LOVE THIS SOFTWARE?, BUY ME A DRINK</h2>
+    <p style="margin:0 0 12px;color:#475569;font-size:13.5px;">Supporting independent clinical software engineering for HIV/ART quality improvement in Zambia.</p>
+    <div class="momo-box">
+      <div><strong>🟡 MTN MOBILE MONEY:</strong> Name: <strong>STEVEN CHILUMBA</strong> | Number: <strong>0961288735</strong></div>
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:8px 0;">
+      <div><strong>🟢 ZAMTEL MONEY:</strong> Name: <strong>STEVEN CHILUMBA</strong> | Number: <strong>0951850123</strong></div>
+    </div>
+    <button class="pill-btn active" style="font-size:14px;padding:10px 24px;" onclick="closeSupportModal()">Continue Working →</button>
+  </div>
+</div>
+
+<script>
+const DEFAULT_SETTINGS = {
+  themePreset: '3d-light',
+  darkMode: false,
+  is3D: true,
+  customPrimary: '#2563eb',
+  customSecondary: '#7c3aed',
+  catGrad1: '#1d4ed8',
+  catGrad2: '#7c3aed',
+  marqueeBg1: '#1d4ed8',
+  marqueeBg2: '#7c3aed',
+  marqueeTextColor: '#ffffff',
+  marqueeSpeed: 34,
+  viewMode: 'standard',
+  fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif",
+  fontSize: 14,
+  fontStyle: 'normal',
+  showAlerts: true,
+  alertStyle: 'dot',
+  attendedFullPeriod: false,
+  focusCategoryOnly: false,
+  ollamaUrl: 'http://localhost:11434/api/generate',
+  ollamaModel: 'llama3.2',
+  visibleColumns: {
+    firstName: true, lastName: true, nupn: true, artNo: true, sexAge: true,
+    phone: true, address: true, facilityCat: true, subPop: true,
+    artStart: true, latestReview: true, lastDisp: true, lastQty: true,
+    mmd: true, nextVisit: true, vlResultDate: true, nextVlDate: true, statusPlan: true
+  }
+};
+
+let appSettings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('sc_art_settings_v25') || '{}'));
+appSettings.visibleColumns = Object.assign({}, DEFAULT_SETTINGS.visibleColumns, appSettings.visibleColumns || {});
+
+const APP_STATE = {
+  activeModule: 'upload',
+  selectedBoxKey: null,
+  drawerFullscreen: false,
+  vizFullscreen: false,
+  vizIs3D: true,
+  vizType: 'bar',
+  vizCategory: 'overview',
+  txNewVizType: 'bar',
+  compParam: 'TX_CURR',
+  meta: {
+    facility: 'Awaiting Upload...',
+    district: '—',
+    province: '—',
+    period: '—',
+    reportDateStr: '—',
+    reportDateObj: null,
+    periodStartObj: null,
+    periodEndObj: null,
+    isBuchiMain: false
+  },
+  artRecords: [],
+  qaqiRecords: [],
+  disaRecords: [],
+  reconciliation: {
+    matched: [],
+    onlyInArt: [],
+    onlyInQaqi: [],
+    statusChanges: []
+  },
+  listFilters: {
+    search: '',
+    facility: 'ALL',
+    subPop: 'ALL',
+    vlType: 'ALL',
+    timeframe: 'ALL',
+    status: 'ALL',
+    dispDate: ''
+  },
+  currentDrawerClients: [],
+  currentDrawerTitle: '',
+  currentDrawerSub: '',
+  aiResponse: ''
+};
+
+let activeChartInstance = null;
+let txNewChartInstance = null;
+let compChartInstance = null;
+let searchDebounceTimer = null;
+
+function saveSettings() {
+  localStorage.setItem('sc_art_settings_v25', JSON.stringify(appSettings));
+  applySettingsToDOM();
+}
+
+function getContrastYIQ(hexcolor) {
+  if (!hexcolor) return '#ffffff';
+  let hex = hexcolor.replace('#', '');
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  const r = parseInt(hex.substr(0, 2), 16) || 0;
+  const g = parseInt(hex.substr(2, 2), 16) || 0;
+  const b = parseInt(hex.substr(4, 2), 16) || 0;
+  const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+  return (yiq >= 150) ? '#0f172a' : '#ffffff';
+}
+
+function blendHex(h1, h2) {
+  const c1 = h1.replace('#', ''), c2 = h2.replace('#', '');
+  const r = Math.round((parseInt(c1.slice(0,2),16) + parseInt(c2.slice(0,2),16)) / 2);
+  const g = Math.round((parseInt(c1.slice(2,4),16) + parseInt(c2.slice(2,4),16)) / 2);
+  const b = Math.round((parseInt(c1.slice(4,6),16) + parseInt(c2.slice(4,6),16)) / 2);
+  return '#' + [r,g,b].map(x => x.toString(16).padStart(2,'0')).join('');
+}
+
+function applySettingsToDOM() {
+  const b = document.body;
+  b.classList.toggle('dark-mode', !!appSettings.darkMode);
+  b.classList.toggle('theme-flat', !appSettings.is3D && appSettings.themePreset !== 'simple-lines');
+  b.classList.toggle('theme-lines', appSettings.themePreset === 'simple-lines');
+  b.classList.toggle('hide-alerts', !appSettings.showAlerts);
+
+  b.classList.remove('view-compact', 'view-ultra', 'view-spacious', 'view-presentation');
+  if (appSettings.viewMode === 'compact') b.classList.add('view-compact');
+  if (appSettings.viewMode === 'ultra') b.classList.add('view-ultra');
+  if (appSettings.viewMode === 'spacious') b.classList.add('view-spacious');
+  if (appSettings.viewMode === 'presentation') b.classList.add('view-presentation');
+
+  const root = document.documentElement.style;
+  root.setProperty('--accent', appSettings.customPrimary);
+  root.setProperty('--accent-2', appSettings.customSecondary);
+  root.setProperty('--cat-grad-1', appSettings.catGrad1);
+  root.setProperty('--cat-grad-2', appSettings.catGrad2);
+
+  const autoText = getContrastYIQ(blendHex(appSettings.catGrad1, appSettings.catGrad2));
+  root.setProperty('--cat-header-text', autoText);
+
+  root.setProperty('--marquee-bg', `linear-gradient(90deg, ${appSettings.marqueeBg1}, ${appSettings.marqueeBg2})`);
+  root.setProperty('--marquee-text', appSettings.marqueeTextColor || getContrastYIQ(appSettings.marqueeBg1));
+  root.setProperty('--marquee-speed', `${appSettings.marqueeSpeed || 34}s`);
+  root.setProperty('--font-family', appSettings.fontFamily);
+  root.setProperty('--font-size-base', `${appSettings.fontSize}px`);
+  root.setProperty('--font-style-base', appSettings.fontStyle);
+
+  const btnDark = document.getElementById('btnToggleDark');
+  if (btnDark) btnDark.textContent = appSettings.darkMode ? '☀️ Light Mode' : '🌙 Dark Mode';
+  const btn3D = document.getElementById('btnToggle3D');
+  if (btn3D) {
+    btn3D.textContent = appSettings.is3D ? '🧊 3D Theme: ON' : '📐 2D Flat: ON';
+    btn3D.classList.toggle('active', appSettings.is3D);
+  }
+  const btnScope = document.getElementById('btnPeriodScope');
+  if (btnScope) {
+    btnScope.textContent = appSettings.attendedFullPeriod ? '📅 Attended: Full Period' : '📅 Attended: Report Date';
+    btnScope.classList.toggle('active', appSettings.attendedFullPeriod);
+  }
+
+  const savedAvatar = localStorage.getItem('sc_art_avatar');
+  if (savedAvatar) {
+    const img = document.getElementById('avatarImg');
+    const ph = document.getElementById('avatarPlaceholder');
+    if (img && ph) { img.src = savedAvatar; img.style.display = 'block'; ph.style.display = 'none'; }
+  }
+}
+
+function fmtNum(n) {
+  if (n === null || n === undefined || isNaN(n)) return '0';
+  return Number(n).toLocaleString('en-US');
+}
+
+function parseFlexDate(val) {
+  if (val === null || val === undefined || val === '') return null;
+  if (val instanceof Date && !isNaN(val.getTime())) return val;
+  if (typeof val === 'number' && val > 20000 && val < 90000) {
+    const utcDays = Math.floor(val - 25569);
+    return new Date(utcDays * 86400 * 1000);
+  }
+  const s = String(val).trim().split(' ')[0];
+  if (!s || s === 'NaN' || s === 'null') return null;
+
+  let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m) {
+    let p1 = parseInt(m[1], 10), p2 = parseInt(m[2], 10), y = parseInt(m[3], 10);
+    if (p2 > 12 && p1 <= 12) return new Date(y, p1 - 1, p2);
+    return new Date(y, p2 - 1, p1);
+  }
+  m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (m) return new Date(parseInt(m[1],10), parseInt(m[2],10)-1, parseInt(m[3],10));
+  const d = new Date(val);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  const dt = (d instanceof Date) ? d : parseFlexDate(d);
+  if (!dt || isNaN(dt.getTime())) return '—';
+  const dd = String(dt.getDate()).padStart(2, '0');
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const yyyy = dt.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function toISODate(d) {
+  if (!d) return '';
+  const dt = (d instanceof Date) ? d : parseFlexDate(d);
+  if (!dt || isNaN(dt.getTime())) return '';
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+
+function addMonths(dateObj, months) {
+  if (!dateObj) return null;
+  const d = new Date(dateObj.getTime());
+  const day = d.getDate();
+  d.setMonth(d.getMonth() + months);
+  if (d.getDate() < day) d.setDate(0);
+  return d;
+}
+
+function diffDays(d1, d2) {
+  if (!d1 || !d2) return null;
+  const a = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate());
+  const b = new Date(d2.getFullYear(), d2.getMonth(), d2.getDate());
+  return Math.round((a - b) / 86400000);
+}
+
+function cleanStr(v) {
+  if (v === null || v === undefined) return '';
+  return String(v).replace(/^"+|"+$/g, '').trim();
+}
+
+function isYes(v) {
+  const s = cleanStr(v).toUpperCase();
+  return s === 'YES' || s === 'Y' || s === 'TRUE' || s === '1';
+}
+
+function extractMetadataFromRows(rows) {
+  const maxR = Math.min(rows.length, 12);
+  for (let r = 0; r < maxR; r++) {
+    const row = rows[r] || [];
+    for (let c = 0; c < Math.min(row.length, 15); c++) {
+      const cell = cleanStr(row[c]);
+      if (!cell) continue;
+      const low = cell.toLowerCase();
+      const nextVal = cleanStr(row[c + 1]);
+
+      if (low.startsWith('facility')) {
+        const val = cell.includes(':') && cell.split(':')[1].trim() ? cell.split(':')[1].trim() : nextVal;
+        if (val && !val.toLowerCase().startsWith('date')) {
+          APP_STATE.meta.facility = val;
+          APP_STATE.meta.isBuchiMain = val.toLowerCase().includes('buchi main urban health centre');
+        }
+      } else if (low.startsWith('district')) {
+        const val = cell.includes(':') && cell.split(':')[1].trim() ? cell.split(':')[1].trim() : nextVal;
+        if (val) APP_STATE.meta.district = val;
+      } else if (low.startsWith('province')) {
+        const val = cell.includes(':') && cell.split(':')[1].trim() ? cell.split(':')[1].trim() : nextVal;
+        if (val) APP_STATE.meta.province = val;
+      } else if (low.startsWith('period')) {
+        const val = cell.includes(':') && cell.split(':')[1].trim() ? cell.split(':')[1].trim() : nextVal;
+        if (val) {
+          APP_STATE.meta.period = val;
+          if (val.toLowerCase().includes('to')) {
+            const p = val.split(/to/i);
+            APP_STATE.meta.periodStartObj = parseFlexDate(p[0].trim());
+            APP_STATE.meta.periodEndObj = parseFlexDate(p[1].trim());
+          }
+        }
+      } else if (low === 'date:' || low === 'report date:' || low.startsWith('report date')) {
+        const val = cell.includes(':') && cell.split(':')[1].trim() ? cell.split(':')[1].trim() : nextVal;
+        const parsed = parseFlexDate(val);
+        if (parsed) {
+          APP_STATE.meta.reportDateObj = parsed;
+          APP_STATE.meta.reportDateStr = fmtDate(parsed);
+        }
+      }
+    }
+  }
+  updateFacilityHeaderUI();
+}
+
+function updateFacilityHeaderUI() {
+  document.getElementById('metaFacility').textContent = APP_STATE.meta.facility;
+  document.getElementById('metaDistrict').textContent = APP_STATE.meta.district;
+  document.getElementById('metaProvince').textContent = APP_STATE.meta.province;
+  document.getElementById('metaPeriod').textContent = APP_STATE.meta.period;
+  document.getElementById('metaReportDate').textContent = APP_STATE.meta.reportDateStr;
+  document.getElementById('metaCounts').textContent = `ART: ${fmtNum(APP_STATE.artRecords.length)} | QA/QI: ${fmtNum(APP_STATE.qaqiRecords.length)}`;
+}
+
+function findHeaderRow(rows, candidates) {
+  for (let r = 0; r < Math.min(rows.length, 20); r++) {
+    const normalized = (rows[r] || []).map(x => cleanStr(x).toUpperCase());
+    const hits = candidates.filter(cand => normalized.includes(cand.toUpperCase())).length;
+    if (hits >= 2) return r;
+  }
+  return -1;
+}
+
+function parseArtRegisterRows(rows) {
+  extractMetadataFromRows(rows);
+  const hIdx = findHeaderRow(rows, ['NUPN', 'ART No', 'First Name', 'Is on TxCURR']);
+  if (hIdx === -1) throw new Error('Could not locate ART Register column headers.');
+
+  const headers = rows[hIdx].map(h => cleanStr(h));
+  const col = (name) => headers.findIndex(h => h.toLowerCase() === name.toLowerCase());
+
+  const idx = {
+    nupn: col('NUPN'), artNo: col('ART No'), dob: col('Date of Birth'), age: col('Age'),
+    firstName: col('First Name'), surname: col('Surname'), sex: col('Sex'),
+    mobile: col('Mobile'), address: col('Address'), artStart: col('ART Start Date'),
+    pregnant: col('Pregnant'), breastfeeding: col('BreastFeeding'),
+    cacxDue: col('Date Due for Cancer Screening'),
+    tptStart: col('TPT Initial Prophlaxis Start Date'),
+    tptComp: col('TPT Prophylaxis Completion Date'),
+    tptElig: col('Eligible for TPT(3years)'),
+    currReg: col('Current Regimen'), currRegDate: col('Current Regimen Start Date'),
+    currDispDate: col('Date of Current ARV Dispensation'),
+    dispQty: col('Most Recent ARV Dispensing Quantity'),
+    isTxCurr: col('Is on TxCURR'), nextPharm: col('Next Pharmacy Visit'),
+    daysLate: col('Days Late'), mmd: col('MultiMonth Dispensation'),
+    vlResult: col('Most Recent Viral Load Result'), vlDate: col('Most Recent Viral Load Date'),
+    status: col('Patient Status'), eventDate: col('Event Date'), eventDetails: col('Event Details')
+  };
+
+  const refDate = APP_STATE.meta.reportDateObj || new Date();
+  const list = [];
+
+  for (let r = hIdx + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row || row.length === 0) continue;
+    const nupn = cleanStr(row[idx.nupn]);
+    const artNo = cleanStr(row[idx.artNo]);
+    const firstName = cleanStr(row[idx.firstName]);
+    const surname = cleanStr(row[idx.surname]);
+    if (!nupn && !artNo && !firstName) continue;
+
+    const age = parseFloat(row[idx.age]);
+    const sex = cleanStr(row[idx.sex]).toUpperCase() || 'U';
+    const mobileRaw = cleanStr(row[idx.mobile]);
+    const phoneValid = mobileRaw && !/^0+[-0]*$/.test(mobileRaw);
+    const addressRaw = cleanStr(row[idx.address]);
+
+    let facilityCat = APP_STATE.meta.isBuchiMain ? 'BUCHI MAIN FACILITY' : (APP_STATE.meta.facility || 'FACILITY');
+    if (APP_STATE.meta.isBuchiMain && artNo) {
+      const parts = artNo.split('-');
+      const mid = (parts[1] || '').toUpperCase();
+      if (mid.endsWith('2C') || mid.endsWith('2D')) {
+        facilityCat = 'BUCHI SDA';
+      }
+    }
+
+    const isPreg = isYes(row[idx.pregnant]);
+    const isBf = isYes(row[idx.breastfeeding]);
+    const isPbfw = isPreg || isBf;
+    const isPaed = !isNaN(age) && age < 15;
+    const isAdol = !isNaN(age) && age >= 15 && age <= 24;
+
+    const subPops = [];
+    if (isPreg) subPops.push('Pregnant');
+    if (isBf) subPops.push('Breastfeeding');
+    if (isPaed) subPops.push('Paediatric');
+    if (isAdol) subPops.push('Adolescent');
+    if (subPops.length === 0) subPops.push('Adult');
+
+    const artStartObj = parseFlexDate(row[idx.artStart]);
+    const currRegDateObj = parseFlexDate(row[idx.currRegDate]);
+    const currDispDateObj = parseFlexDate(row[idx.currDispDate]);
+    const latestReviewObj = currDispDateObj || currRegDateObj;
+    const nextVisitObj = parseFlexDate(row[idx.nextPharm]);
+    const vlDateObj = parseFlexDate(row[idx.vlDate]);
+    const eventDateObj = parseFlexDate(row[idx.eventDate]);
+    const tptStartObj = parseFlexDate(row[idx.tptStart]);
+    const tptCompObj = parseFlexDate(row[idx.tptComp]);
+    const cacxDueObj = parseFlexDate(row[idx.cacxDue]);
+
+    const vlRaw = cleanStr(row[idx.vlResult]);
+    const vlNum = vlRaw !== '' && !isNaN(parseFloat(vlRaw)) ? parseFloat(vlRaw) : null;
+    const hasHighVl = vlNum !== null && vlNum >= 1000;
+    const hasElevatedVl = vlNum !== null && vlNum >= 400 && vlNum < 1000;
+    const isSuppressed = vlNum !== null && vlNum < 1000;
+
+    let vlCategory = 'None';
+    if (hasHighVl) {
+      const daysFromStart = (vlDateObj && artStartObj) ? Math.abs(diffDays(vlDateObj, artStartObj)) : 999;
+      vlCategory = daysFromStart <= 30 ? 'Baseline High VL' : 'Routine High VL';
+    }
+
+    let nextVlCalcObj = null;
+    if (vlDateObj) {
+      nextVlCalcObj = addMonths(vlDateObj, isPbfw ? 3 : 12);
+    } else if (artStartObj) {
+      nextVlCalcObj = addMonths(artStartObj, 6);
+    }
+
+    const activeTx = isYes(row[idx.isTxCurr]);
+    const daysLateRaw = parseFloat(row[idx.daysLate]);
+    const calcDaysLate = !isNaN(daysLateRaw) && daysLateRaw > 0
+      ? daysLateRaw
+      : (nextVisitObj && refDate > nextVisitObj ? diffDays(refDate, nextVisitObj) : 0);
+
+    const statusStr = cleanStr(row[idx.status]).toUpperCase();
+    const eventDet = cleanStr(row[idx.eventDetails]);
+    const eventLow = (statusStr + ' ' + eventDet).toLowerCase();
+
+    const isTransOut = statusStr.includes('TRANSFER') || eventLow.includes('trans out') || eventLow.includes('transfer out');
+    const isTransIn = eventLow.includes('trans in') || eventLow.includes('transfer in') || eventLow.includes('move back');
+    const isRtt = statusStr === 'REACTIVATED' || eventLow.includes('restart');
+    const isIit = !activeTx && calcDaysLate >= 28 && calcDaysLate < 90 && !isTransOut;
+    const isLtfu = !activeTx && (calcDaysLate >= 90 || eventLow.includes('lost to follow'));
+    const isTxMl = !activeTx && (calcDaysLate > 28 || isTransOut || statusStr === 'STOPPED' || statusStr === 'IN ACTIVE');
+    const noDispReason = !currDispDateObj && currRegDateObj;
+    const isDropped = !activeTx || noDispReason || calcDaysLate >= 28;
+    const needsTracking = calcDaysLate > 0 && !isTransOut;
+    const dueForVl = activeTx && nextVlCalcObj && nextVlCalcObj <= refDate;
+    const bledNoResult = activeTx && !vlDateObj && artStartObj && diffDays(refDate, artStartObj) >= 180;
+    const hasTb = eventLow.includes('tb') || cleanStr(row[idx.currReg]).toLowerCase().includes('rifamp');
+
+    const daysToVisit = nextVisitObj ? diffDays(nextVisitObj, refDate) : null;
+    const daysOnArt = artStartObj ? diffDays(refDate, artStartObj) : null;
+
+    const refEventDate = vlDateObj || eventDateObj || latestReviewObj || nextVisitObj;
+    const daysSinceEvent = refEventDate ? diffDays(refDate, refEventDate) : null;
+    const timeframeTag = (daysSinceEvent !== null && daysSinceEvent > 365) ? '>1 Year' : '<1 Year';
+
+    const actions = [];
+    if (hasHighVl) actions.push('URGENT EAC & Repeat VL');
+    else if (hasElevatedVl) actions.push('Low-Level Viremia Review');
+    if (dueForVl) actions.push('Collect VL Sample');
+    if (needsTracking) actions.push(`Track (${calcDaysLate}d late)`);
+    if (noDispReason) actions.push('Verify ARV Dispensation');
+    if (daysToVisit !== null && daysToVisit >= 0 && daysToVisit <= 7) actions.push(`Pharm Reminder (${daysToVisit}d)`);
+    if (actions.length === 0) actions.push(activeTx ? 'Routine Care / Retained' : (statusStr || 'Review Inactive File'));
+
+    list.push({
+      key: `${nupn}|${artNo}`,
+      source: 'ART_REGISTER',
+      nupn, artNo, firstName, surname,
+      fullName: `${firstName} ${surname}`.trim(),
+      sex, age: isNaN(age) ? null : age,
+      sexAge: `${sex}/${isNaN(age) ? '?' : age}`,
+      phone: phoneValid ? mobileRaw : '',
+      address: addressRaw,
+      facilityCat,
+      isPreg, isBf, isPbfw, isPaed, isAdol,
+      subPop: subPops.join(', '),
+      artStartObj, artStartStr: fmtDate(artStartObj),
+      currRegDateObj, currDispDateObj,
+      latestReviewObj, latestReviewStr: fmtDate(latestReviewObj),
+      lastDispStr: fmtDate(currDispDateObj),
+      lastDispISO: toISODate(currDispDateObj),
+      lastQty: cleanStr(row[idx.dispQty]) || '—',
+      mmd: cleanStr(row[idx.mmd]) || '—',
+      nextVisitObj, nextVisitStr: fmtDate(nextVisitObj),
+      daysLate: calcDaysLate,
+      daysToVisit,
+      daysOnArt,
+      vlNum, vlRaw,
+      hasHighVl, hasElevatedVl, isSuppressed, vlCategory,
+      vlDateObj, vlDateStr: fmtDate(vlDateObj),
+      nextVlCalcObj, nextVlStr: fmtDate(nextVlCalcObj),
+      activeTx, isDropped, noDispReason, needsTracking,
+      isIit, isLtfu, isTxMl, isRtt, isTransIn, isTransOut,
+      dueForVl, bledNoResult, hasTb,
+      tptStartObj, tptCompObj,
+      tptElig: isYes(row[idx.tptElig]),
+      cacxDueObj,
+      statusStr, eventDateObj, eventDetails: eventDet,
+      timeframeTag,
+      statusPlan: actions.join(' • ')
+    });
+  }
+  return list;
+}
+
+function parseQaqiRows(rows) {
+  extractMetadataFromRows(rows);
+  const hIdx = findHeaderRow(rows, ['NUPN', 'FULL NAME', 'TX_CURR']);
+  if (hIdx === -1) throw new Error('Could not locate QA/QI column headers.');
+
+  const headers = rows[hIdx].map(h => cleanStr(h));
+  const col = (name) => headers.findIndex(h => h.toLowerCase() === name.toLowerCase());
+
+  const idx = {
+    nupn: col('NUPN'), artNo: col('ART#/SM#'), fullName: col('FULL NAME'),
+    age: col('AGE'), sex: col('SEX'), cxca: col('CXCA_SCRN'),
+    txNew: col('TX_NEW'), txCurr: col('TX_CURR'), txRtt: col('TX_RTT'),
+    txMl: col('TX_ML'), pmtctArt: col('PMTCT_ART'),
+    tbArtNum: col('TB_ART_NUMERATOR'), tbArtDen: col('TB_ART_DENOMINATOR'),
+    pvlsElig: col('TX_PVLS_ELIGIBLE'), pvlsNum: col('TX_PVLS_NUMERATOR'), pvlsDen: col('TX_PVLS_DENOMINATOR'),
+    dead: col('DEAD'), transIn: col('TRANS_IN'), transOut: col('TRANS_OUT'),
+    refused: col('REFUSED'), inactive: col('INACTIVE'), ltfu: col('LTFU')
+  };
+
+  const list = [];
+  for (let r = hIdx + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row || row.length === 0) continue;
+    const nupn = cleanStr(row[idx.nupn]);
+    const artNo = cleanStr(row[idx.artNo]);
+    const fullName = cleanStr(row[idx.fullName]);
+    if (!nupn && !artNo && !fullName) continue;
+
+    const age = parseFloat(row[idx.age]);
+    const sex = cleanStr(row[idx.sex]).toUpperCase() || 'U';
+    list.push({
+      key: `${nupn}|${artNo}`,
+      nupn, artNo, fullName,
+      age: isNaN(age) ? null : age,
+      sex,
+      cxca: isYes(row[idx.cxca]), txNew: isYes(row[idx.txNew]), txCurr: isYes(row[idx.txCurr]),
+      txRtt: isYes(row[idx.txRtt]), txMl: isYes(row[idx.txMl]), pmtctArt: isYes(row[idx.pmtctArt]),
+      tbArtNum: isYes(row[idx.tbArtNum]), tbArtDen: isYes(row[idx.tbArtDen]),
+      pvlsElig: isYes(row[idx.pvlsElig]), pvlsNum: isYes(row[idx.pvlsNum]), pvlsDen: isYes(row[idx.pvlsDen]),
+      dead: isYes(row[idx.dead]), transIn: isYes(row[idx.transIn]), transOut: isYes(row[idx.transOut]),
+      refused: isYes(row[idx.refused]), inactive: isYes(row[idx.inactive]), ltfu: isYes(row[idx.ltfu])
+    });
+  }
+  return list;
+}
+
+function runDatasetReconciliation() {
+  const artMap = new Map();
+  APP_STATE.artRecords.forEach(r => artMap.set(r.key, r));
+  const qaqiMap = new Map();
+  APP_STATE.qaqiRecords.forEach(q => qaqiMap.set(q.key, q));
+
+  const matched = [];
+  const onlyInArt = [];
+  const onlyInQaqi = [];
+  const statusChanges = [];
+
+  artMap.forEach((artRec, key) => {
+    const qRec = qaqiMap.get(key);
+    if (!qRec) {
+      onlyInArt.push({
+        type: 'ADDED_IN_ART',
+        nupn: artRec.nupn, artNo: artRec.artNo, name: artRec.fullName,
+        artVal: artRec.activeTx ? 'TX_CURR: YES' : 'TX_CURR: NO',
+        qaqiVal: 'MISSING FROM QA/QI',
+        recommendation: 'Audit NUPN/ART# mapping or re-export QA/QI MER report to include newly registered client.'
+      });
+    } else {
+      matched.push({ artRec, qRec });
+      if (artRec.activeTx !== qRec.txCurr) {
+        let recAction = 'Flag record for clinical file audit and reconcile last ARV dispensation date.';
+        if (artRec.activeTx && !qRec.txCurr) {
+          recAction = qRec.ltfu
+            ? 'Client is active in ART Register (reactivated/dispensed) but flagged LTFU in QA/QI — update MER status & verify visit date.'
+            : 'Active in ART Register but excluded from QA/QI TX_CURR — check reporting window cut-off and regimen start date.';
+        } else if (!artRec.activeTx && qRec.txCurr) {
+          recAction = artRec.isTransOut
+            ? 'Client marked TRANSFERRED OUT in ART Register but still active in QA/QI — close out transfer in MER report.'
+            : 'Client inactive/late in ART Register but counted in QA/QI TX_CURR — verify dispensation entry and update tracking.';
+        }
+        statusChanges.push({
+          type: 'CHANGED_TX_CURR',
+          nupn: artRec.nupn, artNo: artRec.artNo, name: artRec.fullName,
+          artVal: `Is on TxCURR: ${artRec.activeTx ? 'YES' : 'NO'} (${artRec.statusStr || (artRec.daysLate + 'd late')})`,
+          qaqiVal: `TX_CURR: ${qRec.txCurr ? 'YES' : 'NO'}${qRec.ltfu ? ' [LTFU]' : ''}${qRec.transOut ? ' [TRANS_OUT]' : ''}${qRec.dead ? ' [DEAD]' : ''}`,
+          recommendation: recAction,
+          clientRef: artRec
+        });
+      }
+    }
+  });
+
+  qaqiMap.forEach((qRec, key) => {
+    if (!artMap.has(key)) {
+      onlyInQaqi.push({
+        type: 'REMOVED_OR_QAQI_ONLY',
+        nupn: qRec.nupn, artNo: qRec.artNo, name: qRec.fullName,
+        artVal: 'NOT IN ART REGISTER',
+        qaqiVal: `TX_CURR:${qRec.txCurr ? 'YES' : 'NO'} | T.OUT:${qRec.transOut ? 'YES' : 'NO'} | DEAD:${qRec.dead ? 'YES' : 'NO'}`,
+        recommendation: qRec.transOut || qRec.dead
+          ? 'Historical closed-out record (Transferred Out / Deceased) excluded from active ART Register extract — no action if verified.'
+          : 'Client appears in QA/QI dataset but is missing from ART Register extract — audit SmartCare register export filters.'
+      });
+    }
+  });
+
+  APP_STATE.reconciliation = { matched, onlyInArt, onlyInQaqi, statusChanges };
+}
+
+function handleFileUpload(files, targetSlot) {
+  if (!files || files.length === 0) return;
+  const progWrap = document.getElementById('uploadProgressWrap');
+  const progBar = document.getElementById('uploadProgressBar');
+  const progPct = document.getElementById('uploadProgressPct');
+  const progMsg = document.getElementById('uploadProgressMsg');
+  if (progWrap) progWrap.style.display = 'block';
+
+  const setProgress = (pct, msg) => {
+    if (progBar) progBar.style.width = pct + '%';
+    if (progPct) progPct.textContent = pct + '%';
+    if (progMsg) progMsg.textContent = msg;
+  };
+
+  let fileIdx = 0;
+  const processNext = () => {
+    if (fileIdx >= files.length) {
+      setProgress(92, 'Reconciling datasets, computing clinical cohorts & next VL schedules...');
+      setTimeout(() => {
+        runDatasetReconciliation();
+        updateFacilityHeaderUI();
+        setProgress(100, 'Complete! Launching Dashboard Overview...');
+        setTimeout(() => openModule('dashboard'), 350);
+      }, 120);
+      return;
+    }
+
+    const file = files[fileIdx];
+    const basePct = Math.round((fileIdx / files.length) * 85);
+    setProgress(basePct + 10, `Reading ${file.name}...`);
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setProgress(basePct + 35, `Parsing workbook sheets in ${file.name}...`);
+      setTimeout(() => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const sheetName = wb.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+
+          const flatHeaderCheck = rows.slice(0, 15).flat().map(x => cleanStr(x).toUpperCase());
+          const isQaqi = targetSlot === 'qaqi' || (targetSlot === 'auto' && (flatHeaderCheck.includes('TX_PVLS_ELIGIBLE') || sheetName.toUpperCase().includes('QAQI')));
+
+          if (isQaqi) {
+            APP_STATE.qaqiRecords = parseQaqiRows(rows);
+            const pill = document.getElementById('qaqiStatusPill');
+            if (pill) pill.textContent = `✅ ${file.name} (${fmtNum(APP_STATE.qaqiRecords.length)} rows)`;
+          } else {
+            APP_STATE.artRecords = parseArtRegisterRows(rows);
+            const pill = document.getElementById('artStatusPill');
+            if (pill) pill.textContent = `✅ ${file.name} (${fmtNum(APP_STATE.artRecords.length)} rows)`;
+          }
+          fileIdx++;
+          processNext();
+        } catch (err) {
+          alert(`Error parsing ${file.name}: ${err.message}`);
+          setProgress(0, `Error: ${err.message}`);
+        }
+      }, 60);
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  processNext();
+}
+
+function resetAllData() {
+  if (!confirm('Remove all uploaded source documents and reset loaded records?')) return;
+  APP_STATE.artRecords = [];
+  APP_STATE.qaqiRecords = [];
+  APP_STATE.disaRecords = [];
+  APP_STATE.reconciliation = { matched: [], onlyInArt: [], onlyInQaqi: [], statusChanges: [] };
+  APP_STATE.meta = {
+    facility: 'Awaiting Upload...', district: '—', province: '—',
+    period: '—', reportDateStr: '—', reportDateObj: null,
+    periodStartObj: null, periodEndObj: null, isBuchiMain: false
+  };
+  APP_STATE.selectedBoxKey = null;
+  updateFacilityHeaderUI();
+  openModule('upload');
+}
+
+const NAV_ITEMS = [
+  { id: 'upload', icon: '📤', label: 'Data Upload' },
+  { id: 'dashboard', icon: '📊', label: 'Dashboard Over-View' },
+  { id: 'tx_cohorts', icon: '💊', label: 'TX CURR & Cohorts' },
+  { id: 'pbfw', icon: '🤰', label: 'Pregnant & Breastfeeding' },
+  { id: 'new_clients', icon: '🆕', label: 'New Clients on Care' },
+  { id: 'buchi_sda', icon: '🏥', label: 'Buchi SDA Facility' },
+  { id: 'attention', icon: '🚨', label: 'Attention Clients' },
+  { id: 'reminders', icon: '⏰', label: 'Reminders 7-3-1-0' },
+  { id: 'hvl_active', icon: '🔴', label: 'High VL (Active TX_CURR)' },
+  { id: 'hvl_inactive', icon: '⚠️', label: 'High VL (Not Active)' },
+  { id: 'paediatrics', icon: '🧒', label: 'Paediatrics (<15 Yrs)' },
+  { id: 'adolescents', icon: '🧑', label: 'Adolescents (15–24 Yrs)' },
+  { id: 'ahf_benchmarks', icon: '🏆', label: 'AHF Benchmarks' },
+  { id: 'tpt_cascade', icon: '🫁', label: 'TPT Cascade' },
+  { id: 'cacx_cascade', icon: '🎗️', label: 'Cervical Cancer Cascade' },
+  { id: 'line_list', icon: '📋', label: 'Full Line List' },
+  { id: 'visualizations', icon: '📈', label: 'Data Visualization' },
+  { id: 'comparisons', icon: '⚖️', label: 'Data Comparisons' },
+  { id: 'ai_advisor', icon: '🤖', label: 'AI Clinical Advisor' },
+  { id: 'settings', icon: '⚙️', label: 'Settings' }
+];
+
+function renderNavMenu() {
+  const nav = document.getElementById('navMenu');
+  nav.innerHTML = NAV_ITEMS.map(item => `
+    <button class="nav-item ${APP_STATE.activeModule === item.id ? 'active' : ''}" onclick="openModule('${item.id}')">
+      <span class="nav-icon">${item.icon}</span>
+      <span class="nav-label">${item.label}</span>
+    </button>
+  `).join('');
+}
+
+function toggleSidebar() { document.getElementById('leftSidebar').classList.toggle('collapsed'); }
+function toggleDarkMode() { appSettings.darkMode = !appSettings.darkMode; saveSettings(); }
+function toggle3DMode() { appSettings.is3D = !appSettings.is3D; saveSettings(); }
+function toggleAttendedScope() { appSettings.attendedFullPeriod = !appSettings.attendedFullPeriod; saveSettings(); openModule(APP_STATE.activeModule); }
+
+function handleAvatarUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => { localStorage.setItem('sc_art_avatar', ev.target.result); applySettingsToDOM(); };
+  reader.readAsDataURL(file);
+}
+
+function getAttendedClients(records) {
+  const repDate = APP_STATE.meta.reportDateObj;
+  const pStart = APP_STATE.meta.periodStartObj;
+  const pEnd = APP_STATE.meta.periodEndObj || repDate;
+
+  return records.filter(c => {
+    const d = c.currDispDateObj || c.latestReviewObj;
+    if (!d) return false;
+    if (appSettings.attendedFullPeriod && pStart && pEnd) return d >= pStart && d <= pEnd;
+    if (repDate) return diffDays(d, repDate) === 0;
+    return false;
+  });
+}
+
+function getNewClientsCohorts(records) {
+  const within6m = records.filter(c => c.daysOnArt !== null && c.daysOnArt >= 0 && c.daysOnArt <= 183);
+  return {
+    all6m: within6m,
+    m6: within6m.filter(c => c.daysOnArt > 90 && c.daysOnArt <= 183),
+    m3: within6m.filter(c => c.daysOnArt > 30 && c.daysOnArt <= 90),
+    m1: within6m.filter(c => c.daysOnArt >= 15 && c.daysOnArt <= 30),
+    w2: within6m.filter(c => c.daysOnArt >= 0 && c.daysOnArt < 15),
+    w6: within6m.filter(c => c.daysOnArt >= 0 && c.daysOnArt <= 42)
+  };
+}
+
+function getAhfMetrics(records) {
+  const cohorts = getNewClientsCohorts(records);
+  const isRetainedNew = (c) => {
+    const d = c.currDispDateObj || c.currRegDateObj;
+    return d && c.artStartObj && diffDays(d, c.artStartObj) > 0;
+  };
+
+  const new6w = cohorts.w6, retained6w = new6w.filter(isRetainedNew);
+  const new2w = cohorts.w2, retained2w = new2w.filter(isRetainedNew);
+  const new6m = cohorts.all6m, retained6m = new6m.filter(isRetainedNew);
+  const missed90 = records.filter(c => c.daysLate >= 90 && !c.isTransOut);
+
+  const cacxEligibleNew = cohorts.all6m.filter(c => c.sex === 'F' && !c.isPreg && c.age !== null && c.age >= 25);
+  const cacxScreened = cacxEligibleNew.filter(c => c.cacxDueObj !== null);
+  const cacxPct = cacxEligibleNew.length ? ((cacxScreened.length / cacxEligibleNew.length) * 100).toFixed(1) : '0.0';
+
+  const newTb = cohorts.all6m.filter(c => c.hasTb);
+  const newVlTested = cohorts.all6m.filter(c => c.vlDateObj !== null);
+  const newVlCov = cohorts.all6m.length ? ((newVlTested.length / cohorts.all6m.length) * 100).toFixed(1) : '0.0';
+  const indexCandidates = records.filter(c => c.hasHighVl);
+
+  return {
+    missed90, new6w, retained6w,
+    rate6w: new6w.length ? ((retained6w.length / new6w.length) * 100).toFixed(1) : '0.0',
+    new2w, retained2w,
+    rate2w: new2w.length ? ((retained2w.length / new2w.length) * 100).toFixed(1) : '0.0',
+    new6m, retained6m,
+    rate6m: new6m.length ? ((retained6m.length / new6m.length) * 100).toFixed(1) : '0.0',
+    cacxEligibleNew, cacxScreened, cacxPct,
+    newTb, newVlTested, newVlCov, indexCandidates
+  };
+}
+
+function openModule(moduleId) {
+  APP_STATE.activeModule = moduleId;
+  APP_STATE.selectedBoxKey = null;
+  renderNavMenu();
+  const vp = document.getElementById('mainViewport');
+
+  if (moduleId === 'upload') { vp.innerHTML = renderUploadView(); return; }
+  if (moduleId === 'settings') { vp.innerHTML = renderSettingsView(); return; }
+  if (moduleId === 'visualizations') { vp.innerHTML = renderVisualizationView(); setTimeout(renderMainChart, 50); return; }
+  if (moduleId === 'comparisons') { vp.innerHTML = renderComparisonsView(); setTimeout(renderComparisonChart, 50); return; }
+  if (moduleId === 'ai_advisor') { vp.innerHTML = renderAiAdvisorView(); return; }
+  if (moduleId === 'line_list') {
+    vp.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h2 style="margin:0;">📋 Master Client Line List (${fmtNum(APP_STATE.artRecords.length)} Records)</h2></div><div id="moduleDrawerMount"></div>`;
+    openCategoryDrawer('ALL_MASTER', 'Master ART Register Line List', 'Complete searchable, filterable client line list with sticky headers & custom columns', APP_STATE.artRecords);
+    return;
+  }
+
+  const boxes = buildBoxesForModule(moduleId);
+  const titleMap = {
+    dashboard: '📊 Dashboard Over-View (Click Any Box to Open Client List)',
+    tx_cohorts: '💊 TX_CURR & Treatment Cohorts',
+    pbfw: '🤰 Pregnant & Breastfeeding Women (PBFW)',
+    new_clients: '🆕 New Clients on Care (≤6 Months Post-ART Initiation)',
+    buchi_sda: '🏥 Buchi SDA Facility Analytics (2C / 2D ART Numbers)',
+    attention: '🚨 Actionable Attention Clients',
+    reminders: '⏰ Pharmacy Pick-Up Reminders (7 – 3 – 1 – 0 Days)',
+    hvl_active: '🔴 High Viral Load (Active on TX_CURR, VL ≥ 1,000 copies/mL)',
+    hvl_inactive: '⚠️ High Viral Load (Not Active on TX_CURR)',
+    paediatrics: '🧒 Paediatrics (<15 Years)',
+    adolescents: '🧑 Adolescents (15 – 24 Years)',
+    ahf_benchmarks: '🏆 AIDS Healthcare Foundation (AHF) Benchmarks',
+    tpt_cascade: '🫁 TB Preventive Therapy (TPT) Cascade',
+    cacx_cascade: '🎗️ Cervical Cancer (CaCx) Screening Cascade'
+  };
+
+  vp.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+      <h2 style="margin:0;font-size:19px;font-weight:800;">${titleMap[moduleId] || moduleId}</h2>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" ${appSettings.focusCategoryOnly ? 'checked' : ''} onchange="toggleFocusCategory(this.checked)">
+          Focus Selected Card Only
+        </label>
+      </div>
+    </div>
+    <div class="cards-grid" id="summaryCardsGrid">
+      ${boxes.map(b => renderSummaryBoxHTML(b)).join('')}
+    </div>
+    <div id="moduleDrawerMount"></div>
+  `;
+
+  if (boxes.length > 0) {
+    const first = boxes[0];
+    selectSummaryBox(first.key, first.title, first.layperson, first.clients, boxes);
+  }
+}
+
+function toggleFocusCategory(checked) { appSettings.focusCategoryOnly = checked; saveSettings(); openModule(APP_STATE.activeModule); }
+
+function renderSummaryBoxHTML(b) {
+  const isSelected = APP_STATE.selectedBoxKey === b.key;
+  if (appSettings.focusCategoryOnly && APP_STATE.selectedBoxKey && !isSelected) return '';
+  const alertHTML = b.isAttention
+    ? (appSettings.alertStyle === 'ribbon'
+        ? `<div class="attn-ribbon">ATTENTION REQUIRED</div>`
+        : `<span class="attn-dot" title="Requires Clinical Attention"></span>`)
+    : '';
+  return `
+    <div class="kpi-card ${isSelected ? 'selected-card' : ''}"
+         style="--card-accent:${b.color1 || '#2563eb'};--card-accent-2:${b.color2 || '#7c3aed'};${b.isAttention && appSettings.alertStyle === 'ribbon' ? 'padding-top:26px;' : ''}"
+         onclick="handleBoxClick('${b.key}')">
+      ${alertHTML}
+      <div class="kpi-title">${b.title}</div>
+      <div class="kpi-layperson">${b.layperson}</div>
+      <div class="kpi-value ${b.valClass || ''}">${b.displayVal !== undefined ? b.displayVal : fmtNum(b.clients.length)}</div>
+      <div class="kpi-sub">${b.subHtml || ''}</div>
+    </div>
+  `;
+}
+
+let cachedModuleBoxes = [];
+function handleBoxClick(key) {
+  const box = cachedModuleBoxes.find(x => x.key === key);
+  if (!box) return;
+  selectSummaryBox(box.key, box.title, box.layperson, box.clients, cachedModuleBoxes);
+}
+
+function selectSummaryBox(key, title, layperson, clients, allBoxes) {
+  APP_STATE.selectedBoxKey = key;
+  cachedModuleBoxes = allBoxes;
+  const grid = document.getElementById('summaryCardsGrid');
+  if (grid) grid.innerHTML = allBoxes.map(b => renderSummaryBoxHTML(b)).join('');
+  openCategoryDrawer(key, title, layperson, clients);
+}
+
+function buildBoxesForModule(moduleId) {
+  const R = APP_STATE.artRecords;
+  const Q = APP_STATE.qaqiRecords;
+  const refDate = APP_STATE.meta.reportDateObj || new Date();
+
+  const active = R.filter(c => c.activeTx);
+  const inactive = R.filter(c => !c.activeTx);
+  const dropped = R.filter(c => c.isDropped);
+  const iit = R.filter(c => c.isIit);
+  const rtt = R.filter(c => c.isRtt);
+  const txml = R.filter(c => c.isTxMl);
+  const ltfu = R.filter(c => c.isLtfu);
+  const transIn = R.filter(c => c.isTransIn);
+  const transOut = R.filter(c => c.isTransOut);
+  const tracking = R.filter(c => c.needsTracking);
+  const hvl = R.filter(c => c.hasHighVl);
+  const hvlActive = R.filter(c => c.hasHighVl && c.activeTx);
+  const hvlInactive = R.filter(c => c.hasHighVl && !c.activeTx);
+  const suppressed = R.filter(c => c.isSuppressed);
+  const dueVl = R.filter(c => c.dueForVl);
+  const bledNoRes = R.filter(c => c.bledNoResult);
+  const tbClients = R.filter(c => c.hasTb && (c.activeTx || c.daysLate <= 90));
+  const attended = getAttendedClients(R);
+  const pbfw = R.filter(c => c.isPbfw);
+  const paeds = R.filter(c => c.isPaed);
+  const adols = R.filter(c => c.isAdol);
+  const sda = R.filter(c => c.facilityCat === 'BUCHI SDA');
+
+  const qaqiTxCurr = Q.filter(q => q.txCurr).length;
+  const qaqiPvlsNum = Q.filter(q => q.pvlsNum).length;
+  const qaqiPvlsDen = Q.filter(q => q.pvlsDen).length;
+  const qaqiSupRate = qaqiPvlsDen ? ((qaqiPvlsNum / qaqiPvlsDen) * 100).toFixed(1) : '0.0';
+  const artSupRate = (hvlActive.length + suppressed.filter(c => c.activeTx).length)
+    ? ((suppressed.filter(c => c.activeTx).length / (hvlActive.length + suppressed.filter(c => c.activeTx).length)) * 100).toFixed(1)
+    : '0.0';
+
+  if (moduleId === 'dashboard') {
+    return [
+      { key: 'tx_curr', title: 'TX_CURR (Active on ART)', layperson: 'Clients currently active and receiving antiretroviral therapy', clients: active, displayVal: `${fmtNum(active.length)} <span style="font-size:14px;color:var(--text-muted);">ART</span> | ${fmtNum(qaqiTxCurr)} <span style="font-size:14px;color:var(--accent-2);">QA/QI</span>`, subHtml: `<span>Diff: ${fmtNum(active.length - qaqiTxCurr)}</span><span>Main: ${fmtNum(active.filter(c=>c.facilityCat!=='BUCHI SDA').length)} | SDA: ${fmtNum(active.filter(c=>c.facilityCat==='BUCHI SDA').length)}</span>`, color1: '#2563eb', color2: '#06b6d4' },
+      { key: 'attended', title: `Clients Attended To (${appSettings.attendedFullPeriod ? 'Reporting Period' : APP_STATE.meta.reportDateStr})`, layperson: appSettings.attendedFullPeriod ? 'Clients seen/dispensed across the full reporting period' : 'Clients with dispensation/visit on exact Report Date', clients: attended, subHtml: `<span>Filter any date below</span>`, color1: '#0d9488', color2: '#10b981' },
+      { key: 'vl_supp', title: 'TX_PVLS (Viral Suppression Rate)', layperson: 'Percentage of tested active clients with suppressed Viral Load (<1,000 copies/mL)', clients: suppressed.filter(c => c.activeTx), displayVal: `${artSupRate}% <span style="font-size:13px;">ART</span> | ${qaqiSupRate}% <span style="font-size:13px;">QA/QI</span>`, subHtml: `<span>Suppressed: ${fmtNum(suppressed.filter(c=>c.activeTx).length)}</span><span class="val-red">High VL: ${fmtNum(hvlActive.length)}</span>`, color1: '#059669', color2: '#34d399' },
+      { key: 'hvl_all', title: 'High Viral Load (VL ≥ 1,000)', layperson: 'Unsuppressed viral load requiring Enhanced Adherence Counseling (EAC)', clients: hvl, valClass: 'val-red', isAttention: hvl.length > 0, subHtml: `<span class="val-red">Active: ${fmtNum(hvlActive.length)}</span><span>Inactive: ${fmtNum(hvlInactive.length)}</span>`, color1: '#dc2626', color2: '#f97316' },
+      { key: 'due_vl', title: 'Due for Viral Load', layperson: 'Clients whose scheduled next viral load date has arrived or passed', clients: dueVl, valClass: 'val-red', isAttention: dueVl.length > 0, subHtml: `<span>PBFW 3m / Routine 12m rule</span>`, color1: '#d97706', color2: '#f59e0b' },
+      { key: 'bled_no_res', title: 'Bled for VL, No Results', layperson: 'Clients eligible/bled for viral load awaiting lab result entry', clients: bledNoRes, isAttention: bledNoRes.length > 0, subHtml: `<span>Reconcile with DISA lab</span>`, color1: '#7c3aed', color2: '#ec4899' },
+      { key: 'tx_ml', title: 'TX_ML (Treatment Mortality & Loss)', layperson: 'Clients with no clinical contact or ARV pick-up for >28 days', clients: txml, valClass: 'val-red', isAttention: txml.length > 0, subHtml: `<span>IIT: ${fmtNum(iit.length)}</span><span>LTFU: ${fmtNum(ltfu.length)}</span>`, color1: '#e11d48', color2: '#be123c' },
+      { key: 'iit', title: 'IIT (Interruption in Treatment)', layperson: 'Clients off treatment for 28 to 89 days past scheduled pharmacy pick-up', clients: iit, valClass: 'val-red', isAttention: iit.length > 0, subHtml: `<span>QA/QI LTFU: ${fmtNum(Q.filter(q=>q.ltfu).length)}</span>`, color1: '#ea580c', color2: '#f59e0b' },
+      { key: 'rtt', title: 'RTT (Return to Treatment)', layperson: 'Previously interrupted clients who restarted/reactivated ART care', clients: rtt, subHtml: `<span>QA/QI TX_RTT: ${fmtNum(Q.filter(q=>q.txRtt).length)}</span>`, color1: '#0284c7', color2: '#38bdf8' },
+      { key: 'trans_in', title: 'Transfer In (TRANS_IN)', layperson: 'Clients transferred into this facility from another ART site', clients: transIn, subHtml: `<span>QA/QI TRANS_IN: ${fmtNum(Q.filter(q=>q.transIn).length)}</span>`, color1: '#4f46e5', color2: '#818cf8' },
+      { key: 'trans_out', title: 'Transfer Out (TRANS_OUT)', layperson: 'Clients formally transferred out to continue care elsewhere', clients: transOut, subHtml: `<span>QA/QI TRANS_OUT: ${fmtNum(Q.filter(q=>q.transOut).length)}</span>`, color1: '#64748b', color2: '#94a3b8' },
+      { key: 'tb_coinf', title: 'TB Co-Infected Clients', layperson: 'Clients with TB co-infection active on TX_CURR or recently dropped', clients: tbClients, isAttention: tbClients.length > 0, subHtml: `<span>Active + Recent Drops</span>`, color1: '#9333ea', color2: '#c084fc' },
+      { key: 'pbfw_dash', title: 'PBFW (Pregnant & Breastfeeding)', layperson: 'Maternal HIV cohort monitored on 3-monthly viral load cycle', clients: pbfw, subHtml: `<span>Active: ${fmtNum(pbfw.filter(c=>c.activeTx).length)}</span>`, color1: '#db2777', color2: '#f472b6' },
+      { key: 'paeds_dash', title: 'Paediatrics (<15 Years)', layperson: 'Children living with HIV under 15 years of age', clients: paeds, subHtml: `<span>Active: ${fmtNum(paeds.filter(c=>c.activeTx).length)}</span>`, color1: '#0891b2', color2: '#22d3ee' },
+      { key: 'adol_dash', title: 'Adolescents (15–24 Years)', layperson: 'Adolescents and young adults aged 15 to 24 years', clients: adols, subHtml: `<span>Active: ${fmtNum(adols.filter(c=>c.activeTx).length)}</span>`, color1: '#6366f1', color2: '#a855f7' }
+    ];
+  }
+
+  if (moduleId === 'tx_cohorts') {
+    return [
+      { key: 'c_act', title: 'Active (TX_CURR)', layperson: 'Is on TxCURR = YES', clients: active, color1: '#16a34a', color2: '#22c55e' },
+      { key: 'c_inact', title: 'Inactive / Not Active', layperson: 'Is on TxCURR = NO', clients: inactive, valClass: 'val-red', isAttention: inactive.length > 0, color1: '#dc2626', color2: '#ef4444' },
+      { key: 'c_drop', title: 'Dropped Clients', layperson: 'No ARV dispensation date w/ regimen date OR missed ≥28 days', clients: dropped, valClass: 'val-red', isAttention: dropped.length > 0, subHtml: `<span>No Disp: ${fmtNum(R.filter(c=>c.noDispReason).length)} | ≥28d Late: ${fmtNum(R.filter(c=>c.daysLate>=28).length)}</span>`, color1: '#b91c1c', color2: '#f97316' },
+      { key: 'c_iit', title: 'IIT (28–89 Days Late)', layperson: 'Interruption in Treatment (<90 days missed)', clients: iit, valClass: 'val-red', isAttention: iit.length > 0, color1: '#ea580c', color2: '#fb923c' },
+      { key: 'c_rtt', title: 'RTT (Return to Treatment)', layperson: 'Reactivated / restarted after interruption', clients: rtt, color1: '#0284c7', color2: '#38bdf8' },
+      { key: 'c_txml', title: 'TX_ML (Mortality & Loss)', layperson: 'No clinical contact or pick-up >28 days', clients: txml, valClass: 'val-red', isAttention: txml.length > 0, color1: '#be123c', color2: '#f43f5e' },
+      { key: 'c_ltfu', title: 'LTFP / LTFU (≥90 Days)', layperson: 'Lost to follow-up for 90+ days', clients: ltfu, valClass: 'val-red', isAttention: ltfu.length > 0, color1: '#7f1d1d', color2: '#dc2626' },
+      { key: 'c_tin', title: 'TRANS_IN', layperson: 'Transferred into facility', clients: transIn, color1: '#4f46e5', color2: '#818cf8' },
+      { key: 'c_tout', title: 'TRANS_OUT', layperson: 'Transferred out of facility', clients: transOut, color1: '#475569', color2: '#94a3b8' },
+      { key: 'c_track', title: 'Clients Needing Tracking', layperson: 'Any missed pharmacy days (>0 days late)', clients: tracking, valClass: 'val-red', isAttention: tracking.length > 0, color1: '#d97706', color2: '#f59e0b' }
+    ];
+  }
+
+  if (moduleId === 'pbfw') {
+    const pMain = pbfw.filter(c => c.facilityCat !== 'BUCHI SDA');
+    const pSda = pbfw.filter(c => c.facilityCat === 'BUCHI SDA');
+    return [
+      { key: 'p_curr', title: 'PBFW Active TX_CURR', layperson: 'All active Pregnant & Breastfeeding clients', clients: pbfw.filter(c => c.activeTx), subHtml: `<span>Main: ${fmtNum(pMain.filter(c=>c.activeTx).length)} | SDA: ${fmtNum(pSda.filter(c=>c.activeTx).length)}</span>`, color1: '#db2777', color2: '#ec4899' },
+      { key: 'p_main', title: 'PBFW Buchi Main Facility', layperson: 'Pregnant/Breastfeeding at Main Clinic', clients: pMain, color1: '#2563eb', color2: '#60a5fa' },
+      { key: 'p_sda', title: 'PBFW Buchi SDA Facility', layperson: 'Pregnant/Breastfeeding with 2C/2D ART#', clients: pSda, color1: '#7c3aed', color2: '#a78bfa' },
+      { key: 'p_hvl', title: 'PBFW High VL (≥1,000)', layperson: 'Unsuppressed PBFW requiring urgent PMTCT EAC', clients: pbfw.filter(c => c.hasHighVl), valClass: 'val-red', isAttention: pbfw.some(c => c.hasHighVl), color1: '#dc2626', color2: '#f43f5e' },
+      { key: 'p_supp', title: 'PBFW Suppressed VL (<1,000)', layperson: 'Virally suppressed maternal clients', clients: pbfw.filter(c => c.isSuppressed), color1: '#059669', color2: '#34d399' },
+      { key: 'p_drop', title: 'PBFW Dropped from TX_CURR', layperson: 'Inactive or missed ≥28 days', clients: pbfw.filter(c => c.isDropped), valClass: 'val-red', isAttention: pbfw.some(c => c.isDropped), color1: '#b91c1c', color2: '#fb7185' },
+      { key: 'p_rtt', title: 'PBFW RTT', layperson: 'Returned to treatment', clients: pbfw.filter(c => c.isRtt), color1: '#0284c7', color2: '#38bdf8' },
+      { key: 'p_iit', title: 'PBFW IIT / TX_ML', layperson: 'Interruption in treatment / mortality & loss', clients: pbfw.filter(c => c.isTxMl), valClass: 'val-red', color1: '#ea580c', color2: '#f97316' },
+      { key: 'p_track', title: 'PBFW Due for Tracking', layperson: 'Missed pharmacy appointment', clients: pbfw.filter(c => c.needsTracking), valClass: 'val-red', color1: '#d97706', color2: '#fbbf24' },
+      { key: 'p_rem', title: 'PBFW Due for Reminders (≤7d)', layperson: 'Upcoming pharmacy pick-up within 7 days', clients: pbfw.filter(c => c.daysToVisit !== null && c.daysToVisit >= 0 && c.daysToVisit <= 7), color1: '#0d9488', color2: '#2dd4bf' }
+    ];
+  }
+
+  if (moduleId === 'new_clients') {
+    const nc = getNewClientsCohorts(R);
+    return [
+      { key: 'nc_all', title: 'All New Clients (≤6 Months)', layperson: 'Initiated within 6 months prior to Report Date (First VL due at 6m)', clients: nc.all6m, color1: '#2563eb', color2: '#7c3aed' },
+      { key: 'nc_6m', title: '6 Months Cohort (91–183 Days)', layperson: 'Approaching/at 6-month routine Viral Load milestone', clients: nc.m6, color1: '#059669', color2: '#10b981' },
+      { key: 'nc_3m', title: '3 Months Cohort (31–90 Days)', layperson: 'On ART between 1 and 3 months', clients: nc.m3, color1: '#0284c7', color2: '#38bdf8' },
+      { key: 'nc_1m', title: '1 Month Cohort (15–30 Days)', layperson: 'Completed initial 2-week clinical review window', clients: nc.m1, color1: '#7c3aed', color2: '#a855f7' },
+      { key: 'nc_2w', title: '2 Weeks or Less (<15 Days)', layperson: 'Newly initiated within last 14 days', clients: nc.w2, color1: '#db2777', color2: '#f472b6' }
+    ];
+  }
+
+  if (moduleId === 'buchi_sda') {
+    const sdaAct = sda.filter(c => c.activeTx);
+    const sdaVlCov = sdaAct.length ? ((sdaAct.filter(c => c.vlDateObj).length / sdaAct.length) * 100).toFixed(1) : '0.0';
+    return [
+      { key: 'sda_curr', title: 'Buchi SDA Active TX_CURR', layperson: APP_STATE.meta.isBuchiMain ? 'ART# middle segment ending in 2C or 2D' : 'Requires Buchi Main Urban Health Centre facility header', clients: sdaAct, color1: '#7c3aed', color2: '#2563eb' },
+      { key: 'sda_txml', title: 'Buchi SDA TX_ML', layperson: 'No clinical contact >28 days', clients: sda.filter(c => c.isTxMl), valClass: 'val-red', isAttention: sda.some(c => c.isTxMl), color1: '#dc2626', color2: '#f43f5e' },
+      { key: 'sda_iit', title: 'Buchi SDA IIT', layperson: 'Interrupted treatment 28–89 days', clients: sda.filter(c => c.isIit), valClass: 'val-red', color1: '#ea580c', color2: '#f97316' },
+      { key: 'sda_rtt', title: 'Buchi SDA RTT', layperson: 'Returned to treatment', clients: sda.filter(c => c.isRtt), color1: '#0284c7', color2: '#38bdf8' },
+      { key: 'sda_duevl', title: 'Buchi SDA Due for VL', layperson: `VL Coverage: ${sdaVlCov}%`, clients: sda.filter(c => c.dueForVl), valClass: 'val-red', color1: '#d97706', color2: '#f59e0b' },
+      { key: 'sda_hvl', title: 'Buchi SDA High VL', layperson: 'VL ≥ 1,000 copies/mL', clients: sda.filter(c => c.hasHighVl), valClass: 'val-red', isAttention: sda.some(c => c.hasHighVl), color1: '#b91c1c', color2: '#ef4444' },
+      { key: 'sda_supp', title: 'Buchi SDA Suppressed', layperson: 'VL < 1,000 copies/mL', clients: sda.filter(c => c.isSuppressed), color1: '#059669', color2: '#10b981' },
+      { key: 'sda_pbfw', title: 'Buchi SDA PBFW', layperson: 'Pregnant & Breastfeeding at SDA', clients: sda.filter(c => c.isPbfw), color1: '#db2777', color2: '#f472b6' },
+      { key: 'sda_paed', title: 'Buchi SDA Paediatrics (<15)', layperson: 'Pediatric clients at SDA', clients: sda.filter(c => c.isPaed), color1: '#0891b2', color2: '#22d3ee' },
+      { key: 'sda_adol', title: 'Buchi SDA Adolescents (15–24)', layperson: 'Adolescent clients at SDA', clients: sda.filter(c => c.isAdol), color1: '#4f46e5', color2: '#818cf8' },
+      { key: 'sda_drop', title: 'Buchi SDA Dropped', layperson: 'Inactive or missed ≥28 days', clients: sda.filter(c => c.isDropped), valClass: 'val-red', color1: '#991b1b', color2: '#dc2626' },
+      { key: 'sda_tr', title: 'Buchi SDA Trans In / Out', layperson: `In: ${fmtNum(sda.filter(c=>c.isTransIn).length)} | Out: ${fmtNum(sda.filter(c=>c.isTransOut).length)}`, clients: sda.filter(c => c.isTransIn || c.isTransOut), color1: '#475569', color2: '#64748b' }
+    ];
+  }
+
+  if (moduleId === 'attention') {
+    const nearPick = R.filter(c => c.activeTx && c.daysToVisit !== null && c.daysToVisit >= 0 && c.daysToVisit <= 7);
+    return [
+      { key: 'at_drop', title: 'Dropped Clients', layperson: 'Inactive, no ARV dispensation, or ≥28 days late', clients: dropped, valClass: 'val-red', isAttention: dropped.length > 0, color1: '#dc2626', color2: '#b91c1c' },
+      { key: 'at_track', title: 'Clients Needing Tracking', layperson: 'Missed pharmacy visit (>0 days late)', clients: tracking, valClass: 'val-red', isAttention: tracking.length > 0, color1: '#ea580c', color2: '#f97316' },
+      { key: 'at_hvl', title: 'High VL / Needing EAC', layperson: 'VL ≥ 1,000 copies/mL requiring Enhanced Adherence Counseling', clients: hvl, valClass: 'val-red', isAttention: hvl.length > 0, color1: '#be123c', color2: '#e11d48' },
+      { key: 'at_duevl', title: 'Due for Viral Load', layperson: 'Scheduled next VL date reached or overdue', clients: dueVl, valClass: 'val-red', isAttention: dueVl.length > 0, color1: '#d97706', color2: '#f59e0b' },
+      { key: 'at_near', title: 'Nearing Pharmacy Pick-Up (0–7d)', layperson: 'Scheduled for ARV refill within the next 7 days', clients: nearPick, color1: '#0284c7', color2: '#06b6d4' }
+    ];
+  }
+
+  if (moduleId === 'reminders') {
+    const act = R.filter(c => c.activeTx && c.daysToVisit !== null);
+    return [
+      { key: 'rem_7', title: '7-Day Reminder Window', layperson: 'Pharmacy pick-up due in 4 to 7 days', clients: act.filter(c => c.daysToVisit >= 4 && c.daysToVisit <= 7), color1: '#2563eb', color2: '#60a5fa' },
+      { key: 'rem_3', title: '3-Day Reminder Window', layperson: 'Pharmacy pick-up due in 2 to 3 days', clients: act.filter(c => c.daysToVisit >= 2 && c.daysToVisit <= 3), color1: '#7c3aed', color2: '#a855f7' },
+      { key: 'rem_1', title: '1-Day Reminder (Tomorrow)', layperson: 'Pharmacy pick-up due in 1 day', clients: act.filter(c => c.daysToVisit === 1), color1: '#d97706', color2: '#fbbf24' },
+      { key: 'rem_0', title: '0-Day Reminder (Actual Pick-Up Day)', layperson: 'Scheduled to pick up ARVs on Report Date', clients: act.filter(c => c.daysToVisit === 0), isAttention: act.some(c => c.daysToVisit === 0), color1: '#059669', color2: '#10b981' }
+    ];
+  }
+
+  if (moduleId === 'hvl_active') {
+    const base = hvlActive.filter(c => c.vlCategory === 'Baseline High VL');
+    const rout = hvlActive.filter(c => c.vlCategory === 'Routine High VL');
+    const lt1y = hvlActive.filter(c => c.timeframeTag === '<1 Year');
+    const gt1y = hvlActive.filter(c => c.timeframeTag === '>1 Year');
+    return [
+      { key: 'hvla_all', title: 'All Active High VL (≥1,000)', layperson: 'Active on TX_CURR with VL ≥ 1,000 copies/mL', clients: hvlActive, valClass: 'val-red', isAttention: hvlActive.length > 0, color1: '#dc2626', color2: '#f97316' },
+      { key: 'hvla_rout', title: 'Routine High VL (Active)', layperson: 'VL ≥ 1,000 occurring >30 days after ART initiation', clients: rout, valClass: 'val-red', color1: '#b91c1c', color2: '#ef4444' },
+      { key: 'hvla_base', title: 'Baseline High VL (Active)', layperson: 'VL ≥ 1,000 dated on or within 30 days of ART start', clients: base, valClass: 'val-yellow', color1: '#d97706', color2: '#f59e0b' },
+      { key: 'hvla_lt1', title: 'High VL Result <1 Year Ago', layperson: 'Recent unsuppressed VL within past 12 months', clients: lt1y, valClass: 'val-red', color1: '#e11d48', color2: '#fb7185' },
+      { key: 'hvla_gt1', title: 'High VL Result >1 Year Ago', layperson: 'Overdue repeat VL (>12 months since High VL)', clients: gt1y, valClass: 'val-red', color1: '#7f1d1d', color2: '#dc2626' }
+    ];
+  }
+
+  if (moduleId === 'hvl_inactive') {
+    return [
+      { key: 'hvli_all', title: 'High VL (Not Active on TX_CURR)', layperson: 'Unsuppressed clients currently inactive/dropped/transferred', clients: hvlInactive, valClass: 'val-red', isAttention: hvlInactive.length > 0, color1: '#991b1b', color2: '#dc2626' },
+      { key: 'hvli_lt1', title: 'Inactive High VL (<1 Year)', layperson: 'VL result within past 12 months — priority re-engagement', clients: hvlInactive.filter(c => c.timeframeTag === '<1 Year'), valClass: 'val-red', color1: '#dc2626', color2: '#f97316' },
+      { key: 'hvli_gt1', title: 'Inactive High VL (>1 Year)', layperson: 'VL result >12 months ago', clients: hvlInactive.filter(c => c.timeframeTag === '>1 Year'), color1: '#475569', color2: '#64748b' }
+    ];
+  }
+
+  if (moduleId === 'paediatrics') {
+    const pAct = paeds.filter(c => c.activeTx);
+    const crit5 = paeds.filter(c => c.age !== null && c.age <= 5);
+    return [
+      { key: 'pd_curr', title: 'Paediatric TX_CURR (<15 Yrs)', layperson: `Main: ${fmtNum(pAct.filter(c=>c.facilityCat!=='BUCHI SDA').length)} | SDA: ${fmtNum(pAct.filter(c=>c.facilityCat==='BUCHI SDA').length)}`, clients: pAct, color1: '#0891b2', color2: '#06b6d4' },
+      { key: 'pd_crit', title: 'Critical Paediatrics (≤5 Yrs)', layperson: 'Children aged 5 years and below requiring close clinical follow-up', clients: crit5, isAttention: crit5.some(c => c.needsTracking || c.hasHighVl), color1: '#7c3aed', color2: '#ec4899' },
+      { key: 'pd_hvl', title: 'Paediatrics High VL (≥1,000)', layperson: 'Unsuppressed pediatric clients', clients: paeds.filter(c => c.hasHighVl), valClass: 'val-red', isAttention: paeds.some(c => c.hasHighVl), color1: '#dc2626', color2: '#ef4444' },
+      { key: 'pd_supp', title: 'Paediatrics Suppressed VL', layperson: 'Pediatric clients with VL < 1,000 copies/mL', clients: paeds.filter(c => c.isSuppressed), color1: '#059669', color2: '#10b981' },
+      { key: 'pd_track', title: 'Paediatrics Due for Tracking / Missed', layperson: 'Pediatric clients with missed pharmacy visits', clients: paeds.filter(c => c.needsTracking), valClass: 'val-red', color1: '#ea580c', color2: '#f59e0b' },
+      { key: 'pd_pbfw', title: 'Paediatric PBFW (<15 Yrs)', layperson: 'Pregnant or breastfeeding under 15 years', clients: paeds.filter(c => c.isPbfw), color1: '#db2777', color2: '#f472b6' }
+    ];
+  }
+
+  if (moduleId === 'adolescents') {
+    const aAct = adols.filter(c => c.activeTx);
+    return [
+      { key: 'ad_curr', title: 'Adolescent TX_CURR (15–24 Yrs)', layperson: 'Active adolescents & young adults on ART', clients: aAct, color1: '#4f46e5', color2: '#7c3aed' },
+      { key: 'ad_hvl', title: 'Adolescent High VL (≥1,000)', layperson: 'Unsuppressed adolescents needing youth-friendly EAC', clients: adols.filter(c => c.hasHighVl), valClass: 'val-red', isAttention: adols.some(c => c.hasHighVl), color1: '#dc2626', color2: '#f43f5e' },
+      { key: 'ad_supp', title: 'Adolescent Suppressed VL', layperson: 'Adolescents with VL < 1,000 copies/mL', clients: adols.filter(c => c.isSuppressed), color1: '#059669', color2: '#10b981' },
+      { key: 'ad_duevl', title: 'Adolescent Due for VL', layperson: 'Overdue or due for viral load sample collection', clients: adols.filter(c => c.dueForVl), valClass: 'val-red', color1: '#d97706', color2: '#f59e0b' },
+      { key: 'ad_track', title: 'Adolescent Missed Visits / Tracking', layperson: 'Adolescents late for pharmacy pick-up', clients: adols.filter(c => c.needsTracking), valClass: 'val-red', color1: '#ea580c', color2: '#fb923c' },
+      { key: 'ad_drop', title: 'Adolescent Dropped from TX_CURR', layperson: 'Inactive or missed ≥28 days', clients: adols.filter(c => c.isDropped), valClass: 'val-red', color1: '#991b1b', color2: '#dc2626' },
+      { key: 'ad_pbfw', title: 'Adolescent PBFW (15–24 Yrs)', layperson: 'Pregnant or breastfeeding adolescents', clients: adols.filter(c => c.isPbfw), color1: '#db2777', color2: '#f472b6' }
+    ];
+  }
+
+  if (moduleId === 'ahf_benchmarks') {
+    const ahf = getAhfMetrics(R);
+    return [
+      { key: 'ahf_ret_new', title: 'Newly Initiated Retention (Latest Disp ≠ ART Start)', layperson: 'New clients (≤6 wks) whose latest dispensation/regimen date differs from & follows ART Start Date', clients: ahf.retained6w, displayVal: `${fmtNum(ahf.retained6w.length)} / ${fmtNum(ahf.new6w.length)} (${ahf.rate6w}%)`, subHtml: `<span>2-Wk Rate: ${ahf.rate2w}% (${fmtNum(ahf.retained2w.length)}/${fmtNum(ahf.new2w.length)})</span><span>6-Mo Rate: ${ahf.rate6m}% (${fmtNum(ahf.retained6m.length)}/${fmtNum(ahf.new6m.length)})</span>`, color1: '#059669', color2: '#0d9488' },
+      { key: 'ahf_miss90', title: 'Missed Visits by ≥90 Days', layperson: 'Clients 90 or more days past scheduled pharmacy appointment', clients: ahf.missed90, valClass: 'val-red', isAttention: ahf.missed90.length > 0, color1: '#dc2626', color2: '#b91c1c' },
+      { key: 'ahf_cacx', title: 'CaCx Screening Coverage (New Eligible Women ≥25)', layperson: 'Non-pregnant women ≥25 yrs initiated within 6 months screened for cervical cancer', clients: ahf.cacxEligibleNew, displayVal: `${ahf.cacxPct}% (${fmtNum(ahf.cacxScreened.length)}/${fmtNum(ahf.cacxEligibleNew.length)})`, color1: '#db2777', color2: '#9333ea' },
+      { key: 'ahf_new_tb', title: 'New Clients (≤6m) with TB & 6-Mo VL Due Date', layperson: `Newly initiated TB co-infected clients • 6-Mo VL Coverage: ${ahf.newVlCov}%`, clients: ahf.newTb.length ? ahf.newTb : ahf.new6m, displayVal: `${fmtNum(ahf.newTb.length)} TB | ${ahf.newVlCov}% VL`, subHtml: `<span>Click to view 6-month VL due dates</span>`, color1: '#2563eb', color2: '#4f46e5' },
+      { key: 'ahf_index', title: 'Clients Requiring Index Testing (High VL)', layperson: 'Unsuppressed clients prioritized for partner & family index contact elicitation', clients: ahf.indexCandidates, valClass: 'val-red', isAttention: ahf.indexCandidates.length > 0, color1: '#ea580c', color2: '#dc2626' }
+    ];
+  }
+
+  if (moduleId === 'tpt_cascade') {
+    const tptCompleted = active.filter(c => c.tptCompObj !== null || c.tptStartObj !== null);
+    const tptDue = active.filter(c => c.tptElig || (!c.tptStartObj && !c.tptCompObj));
+    const tptApproaching30 = active.filter(c => {
+      const base = c.tptCompObj || c.tptStartObj;
+      if (!base) return false;
+      const next3Yr = addMonths(base, 36);
+      const rem = diffDays(next3Yr, refDate);
+      return rem !== null && rem >= 0 && rem <= 30;
+    });
+    const tptCov = active.length ? ((tptCompleted.length / active.length) * 100).toFixed(1) : '0.0';
+    return [
+      { key: 'tpt_cov', title: 'TPT Coverage (Active TX_CURR)', layperson: 'Active clients initiated/completed TB Preventive Therapy', clients: tptCompleted, displayVal: `${tptCov}% (${fmtNum(tptCompleted.length)})`, color1: '#059669', color2: '#10b981' },
+      { key: 'tpt_due', title: 'Clients Due for TPT', layperson: 'Eligible for 3-year TPT cycle or never initiated TPT', clients: tptDue, isAttention: tptDue.length > 0, color1: '#d97706', color2: '#f59e0b' },
+      { key: 'tpt_30d', title: 'Approaching TPT Due (≤30 Days)', layperson: 'Within 30 days of next 3-year TPT cycle from last TPT date', clients: tptApproaching30, color1: '#0284c7', color2: '#38bdf8' }
+    ];
+  }
+
+  if (moduleId === 'cacx_cascade') {
+    const eligWomen = active.filter(c => c.sex === 'F' && !c.isPreg && c.age !== null && c.age >= 25);
+    const dueCacx = eligWomen.filter(c => !c.cacxDueObj || c.cacxDueObj <= refDate);
+    const screenedCacx = eligWomen.filter(c => c.cacxDueObj && c.cacxDueObj > refDate);
+    const qaqiCxca = Q.filter(q => q.cxca).length;
+    const covPct = eligWomen.length ? ((screenedCacx.length / eligWomen.length) * 100).toFixed(1) : '0.0';
+    return [
+      { key: 'cx_due', title: 'Due for Cervical Cancer Screening', layperson: 'Eligible non-pregnant women ≥25 yrs due per WHO guidelines', clients: dueCacx, isAttention: dueCacx.length > 0, color1: '#db2777', color2: '#e11d48' },
+      { key: 'cx_cov', title: 'CaCx Screening Coverage', layperson: `QA/QI CXCA_SCRN Count: ${fmtNum(qaqiCxca)}`, clients: screenedCacx, displayVal: `${covPct}% (${fmtNum(screenedCacx.length)}/${fmtNum(eligWomen.length)})`, color1: '#7c3aed', color2: '#a855f7' }
+    ];
+  }
+
+  return [];
+}
+
+function openCategoryDrawer(key, title, subtitle, clients) {
+  APP_STATE.currentDrawerClients = clients || [];
+  APP_STATE.currentDrawerTitle = title;
+  APP_STATE.currentDrawerSub = subtitle;
+  APP_STATE.listFilters = { search: '', facility: 'ALL', subPop: 'ALL', vlType: 'ALL', timeframe: 'ALL', status: 'ALL', dispDate: '' };
+
+  const mount = document.getElementById('moduleDrawerMount');
+  if (!mount) return;
+  const uniqueDates = [...new Set(clients.map(c => c.lastDispISO).filter(Boolean))].sort().reverse();
+
+  mount.innerHTML = `
+    <div class="category-drawer ${APP_STATE.drawerFullscreen ? 'fullscreen-drawer' : ''}" id="activeCategoryDrawer">
+      <div class="category-header-bar">
+        <div>
+          <h3>${title} — <span id="drawerFilteredCount">${fmtNum(clients.length)}</span> Clients</h3>
+          <p>${subtitle}</p>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button class="pill-btn" onclick="toggleColumnPicker()">👁️ Columns</button>
+          <button class="pill-btn" onclick="exportCurrentList('xlsx')">📊 Excel</button>
+          <button class="pill-btn" onclick="exportCurrentList('csv')">📄 CSV</button>
+          <button class="pill-btn" onclick="exportCurrentList('doc')">📝 Word</button>
+          <button class="pill-btn" onclick="exportCurrentList('pdf')">📕 PDF</button>
+          <button class="pill-btn" onclick="window.print()">🖨️ Print</button>
+          <button class="pill-btn" onclick="openListInNewWindow()">🗗 New Window</button>
+          <button class="pill-btn" onclick="toggleDrawerFullscreen()">${APP_STATE.drawerFullscreen ? '🗗 Exit Full' : '⛶ Expand'}</button>
+        </div>
+      </div>
+
+      <div class="col-picker-box" id="colPickerBox">${renderColumnCheckboxes()}</div>
+
+      <div class="list-toolbar">
+        <input type="search" id="liveSearchInput" placeholder="🔍 Live search Name, NUPN, ART#, Phone, Address..." oninput="debouncedListFilter()" />
+        <select id="fltFacility" onchange="applyListFilters()">
+          <option value="ALL">Facility: All</option>
+          <option value="BUCHI MAIN FACILITY">Buchi Main Facility</option>
+          <option value="BUCHI SDA">Buchi SDA (2C/2D)</option>
+        </select>
+        <select id="fltSubPop" onchange="applyListFilters()">
+          <option value="ALL">Sub-Population: All</option>
+          <option value="Pregnant">Pregnant</option>
+          <option value="Breastfeeding">Breastfeeding</option>
+          <option value="PBFW">All PBFW</option>
+          <option value="Paediatric">Paediatrics (&lt;15 Yrs)</option>
+          <option value="Adolescent">Adolescent (15–24 Yrs)</option>
+        </select>
+        <select id="fltVlType" onchange="applyListFilters()">
+          <option value="ALL">VL Classification: All</option>
+          <option value="Baseline High VL">Baseline High VL (≤30d ART Start)</option>
+          <option value="Routine High VL">Routine High VL (&gt;30d ART Start)</option>
+          <option value="Suppressed">Suppressed (&lt;1,000)</option>
+        </select>
+        <select id="fltTimeframe" onchange="applyListFilters()">
+          <option value="ALL">Timeframe: All (&lt;1 Yr &amp; &gt;1 Yr)</option>
+          <option value="<1 Year">&lt;1 Year Ago</option>
+          <option value=">1 Year">&gt;1 Year Ago</option>
+        </select>
+        <select id="fltStatus" onchange="applyListFilters()">
+          <option value="ALL">Status: All</option>
+          <option value="ACTIVE">Active (TX_CURR = YES)</option>
+          <option value="INACTIVE">Inactive / Dropped</option>
+          <option value="IIT">IIT (28–89d)</option>
+          <option value="LTFU">LTFU (≥90d)</option>
+          <option value="RTT">RTT (Reactivated)</option>
+        </select>
+        <div style="display:inline-flex;align-items:center;gap:5px;">
+          <label style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Dispensation Date:</label>
+          <input type="date" id="fltDispDate" list="dispDateList" onchange="applyListFilters()" />
+          <datalist id="dispDateList">${uniqueDates.slice(0, 60).map(d => `<option value="${d}"></option>`).join('')}</datalist>
+          <span id="dateAttendedBadge" class="pill-green" style="display:none;"></span>
+        </div>
+      </div>
+
+      <div class="table-scroll-box" id="drawerTableBox"></div>
+    </div>
+  `;
+
+  applyListFilters();
+}
+
+function renderColumnCheckboxes() {
+  const labels = {
+    firstName: 'First Name', lastName: 'Last Name', nupn: 'NUPN', artNo: 'ART Number',
+    sexAge: 'Sex & Age', phone: 'Phone Number', address: 'Address', facilityCat: 'Facility Category',
+    subPop: 'Sub-Population', artStart: 'ART Start Date', latestReview: 'Latest Review Date',
+    lastDisp: 'Last Dispensation Date', lastQty: 'Last Prescription Qty', mmd: 'Multi-Month Disp.',
+    nextVisit: 'Next Visit Date', vlResultDate: 'VL Results & Date', nextVlDate: 'Next Viral Load Date',
+    statusPlan: 'Status / Action Plan'
+  };
+  return Object.entries(labels).map(([k, lbl]) => `
+    <label class="col-check-label">
+      <input type="checkbox" ${appSettings.visibleColumns[k] ? 'checked' : ''} onchange="toggleColumnVisibility('${k}', this.checked)">
+      ${lbl}
+    </label>
+  `).join('');
+}
+
+function toggleColumnPicker() { document.getElementById('colPickerBox').classList.toggle('open'); }
+function toggleColumnVisibility(colKey, isChecked) { appSettings.visibleColumns[colKey] = isChecked; saveSettings(); applyListFilters(); }
+function toggleDrawerFullscreen() { APP_STATE.drawerFullscreen = !APP_STATE.drawerFullscreen; const el = document.getElementById('activeCategoryDrawer'); if (el) el.classList.toggle('fullscreen-drawer', APP_STATE.drawerFullscreen); }
+function debouncedListFilter() { clearTimeout(searchDebounceTimer); searchDebounceTimer = setTimeout(applyListFilters, 120); }
+
+function getFilteredDrawerClients() {
+  const q = (document.getElementById('liveSearchInput')?.value || '').trim().toLowerCase();
+  const fac = document.getElementById('fltFacility')?.value || 'ALL';
+  const sub = document.getElementById('fltSubPop')?.value || 'ALL';
+  const vlt = document.getElementById('fltVlType')?.value || 'ALL';
+  const tf = document.getElementById('fltTimeframe')?.value || 'ALL';
+  const st = document.getElementById('fltStatus')?.value || 'ALL';
+  const dDate = document.getElementById('fltDispDate')?.value || '';
+
+  return APP_STATE.currentDrawerClients.filter(c => {
+    if (fac !== 'ALL' && c.facilityCat !== fac) return false;
+    if (sub === 'Pregnant' && !c.isPreg) return false;
+    if (sub === 'Breastfeeding' && !c.isBf) return false;
+    if (sub === 'PBFW' && !c.isPbfw) return false;
+    if (sub === 'Paediatric' && !c.isPaed) return false;
+    if (sub === 'Adolescent' && !c.isAdol) return false;
+    if (vlt === 'Baseline High VL' && c.vlCategory !== 'Baseline High VL') return false;
+    if (vlt === 'Routine High VL' && c.vlCategory !== 'Routine High VL') return false;
+    if (vlt === 'Suppressed' && !c.isSuppressed) return false;
+    if (tf !== 'ALL' && c.timeframeTag !== tf) return false;
+    if (st === 'ACTIVE' && !c.activeTx) return false;
+    if (st === 'INACTIVE' && !c.isDropped) return false;
+    if (st === 'IIT' && !c.isIit) return false;
+    if (st === 'LTFU' && !c.isLtfu) return false;
+    if (st === 'RTT' && !c.isRtt) return false;
+    if (dDate && c.lastDispISO !== dDate) return false;
+    if (q) {
+      const hay = `${c.firstName} ${c.surname} ${c.nupn} ${c.artNo} ${c.phone} ${c.address} ${c.subPop} ${c.statusPlan}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function applyListFilters() {
+  const filtered = getFilteredDrawerClients();
+  const dDate = document.getElementById('fltDispDate')?.value || '';
+  const countEl = document.getElementById('drawerFilteredCount');
+  if (countEl) countEl.textContent = fmtNum(filtered.length);
+
+  const dateBadge = document.getElementById('dateAttendedBadge');
+  if (dateBadge) {
+    if (dDate) {
+      dateBadge.style.display = 'inline-block';
+      dateBadge.textContent = `Attended on ${fmtDate(dDate)}: ${fmtNum(filtered.length)}`;
+    } else {
+      dateBadge.style.display = 'none';
+    }
+  }
+
+  const vc = appSettings.visibleColumns;
+  const maxRender = 600;
+  const slice = filtered.slice(0, maxRender);
+  const box = document.getElementById('drawerTableBox');
+  if (!box) return;
+
+  box.innerHTML = `
+    <table class="client-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          ${vc.firstName ? '<th>First Name</th>' : ''}
+          ${vc.lastName ? '<th>Last Name</th>' : ''}
+          ${vc.nupn ? '<th>NUPN</th>' : ''}
+          ${vc.artNo ? '<th>ART Number</th>' : ''}
+          ${vc.sexAge ? '<th>Sex &amp; Age</th>' : ''}
+          ${vc.phone ? '<th>Phone Number</th>' : ''}
+          ${vc.address ? '<th>Address</th>' : ''}
+          ${vc.facilityCat ? '<th>Facility Category</th>' : ''}
+          ${vc.subPop ? '<th>Sub-Population</th>' : ''}
+          ${vc.artStart ? '<th>ART Start Date</th>' : ''}
+          ${vc.latestReview ? '<th>Latest Review Date</th>' : ''}
+          ${vc.lastDisp ? '<th>Last Dispensation Date</th>' : ''}
+          ${vc.lastQty ? '<th>Last Prescription Cat.</th>' : ''}
+          ${vc.mmd ? '<th>Multi Month Disp.</th>' : ''}
+          ${vc.nextVisit ? '<th>Next Visit Date</th>' : ''}
+          ${vc.vlResultDate ? '<th>VL Results &amp; Date</th>' : ''}
+          ${vc.nextVlDate ? '<th>Next Viral Load Date</th>' : ''}
+          ${vc.statusPlan ? '<th>STATUS / ACTION PLAN</th>' : ''}
+        </tr>
+      </thead>
+      <tbody>
+        ${slice.length === 0 ? `<tr><td colspan="19" style="text-align:center;padding:24px;color:var(--text-muted);">No matching client records found for the current filters.</td></tr>` : ''}
+        ${slice.map((c, idx) => {
+          let vlDisplay = '<span style="color:var(--text-muted);">No VL</span>';
+          if (c.vlNum !== null) {
+            const cls = c.hasHighVl ? 'pill-red' : (c.hasElevatedVl ? 'pill-yellow' : 'pill-green');
+            vlDisplay = `<div style="line-height:1.25;"><span class="${cls}">${fmtNum(c.vlNum)} cp/mL</span><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${c.vlDateStr}</div></div>`;
+          }
+          const visitHtml = c.daysLate > 0 ? `<span class="val-red">${c.nextVisitStr} (${fmtNum(c.daysLate)}d late)</span>` : c.nextVisitStr;
+          const nextVlHtml = c.dueForVl ? `<span class="val-red">${c.nextVlStr} (DUE)</span>` : c.nextVlStr;
+
+          return `
+            <tr>
+              <td>${fmtNum(idx + 1)}</td>
+              ${vc.firstName ? `<td><strong>${c.firstName}</strong></td>` : ''}
+              ${vc.lastName ? `<td><strong>${c.surname}</strong></td>` : ''}
+              ${vc.nupn ? `<td style="font-family:'JetBrains Mono',monospace;font-size:11.5px;">${c.nupn}</td>` : ''}
+              ${vc.artNo ? `<td style="font-family:'JetBrains Mono',monospace;font-size:11.5px;">${c.artNo}</td>` : ''}
+              ${vc.sexAge ? `<td><strong>${c.sexAge}</strong></td>` : ''}
+              ${vc.phone ? `<td>${c.phone || '<span class="missing-locator">Missing Phone</span>'}</td>` : ''}
+              ${vc.address ? `<td>${c.address || '<span class="missing-locator">Missing Address</span>'}</td>` : ''}
+              ${vc.facilityCat ? `<td><span class="${c.facilityCat === 'BUCHI SDA' ? 'pill-yellow' : 'pill-green'}">${c.facilityCat}</span></td>` : ''}
+              ${vc.subPop ? `<td>${c.subPop}</td>` : ''}
+              ${vc.artStart ? `<td>${c.artStartStr}</td>` : ''}
+              ${vc.latestReview ? `<td>${c.latestReviewStr}</td>` : ''}
+              ${vc.lastDisp ? `<td>${c.lastDispStr}</td>` : ''}
+              ${vc.lastQty ? `<td>${c.lastQty}</td>` : ''}
+              ${vc.mmd ? `<td>${c.mmd}</td>` : ''}
+              ${vc.nextVisit ? `<td>${visitHtml}</td>` : ''}
+              ${vc.vlResultDate ? `<td>${vlDisplay}</td>` : ''}
+              ${vc.nextVlDate ? `<td>${nextVlHtml}</td>` : ''}
+              ${vc.statusPlan ? `<td class="${c.hasHighVl || c.daysLate >= 28 ? 'val-red' : ''}">${c.statusPlan}</td>` : ''}
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+    ${filtered.length > maxRender ? `<div style="padding:10px 16px;font-size:12px;color:var(--text-muted);background:var(--bg-elevated);">Showing first ${fmtNum(maxRender)} of ${fmtNum(filtered.length)} filtered records. Refine filters or export to Excel/CSV for full list.</div>` : ''}
+  `;
+}
+
+function openListInNewWindow() {
+  const tableHtml = document.getElementById('drawerTableBox')?.innerHTML || '';
+  const w = window.open('', '_blank', 'width=1360,height=840');
+  w.document.write(`
+    <html><head><title>${APP_STATE.currentDrawerTitle}</title>
+    <style>
+      body { font-family: sans-serif; padding: 16px; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th { background: #1d4ed8; color: #fff; padding: 8px; text-align: left; position: sticky; top: 0; }
+      td { padding: 7px 8px; border-bottom: 1px solid #cbd5e1; white-space: nowrap; }
+      .val-red, .pill-red { color: #dc2626; font-weight: 700; }
+      .pill-yellow { color: #b45309; font-weight: 700; }
+    </style></head>
+    <body><h2>${APP_STATE.currentDrawerTitle}</h2><p>${APP_STATE.currentDrawerSub}</p>${tableHtml}</body></html>
+  `);
+  w.document.close();
+}
+
+function exportCurrentList(format) {
+  const rows = getFilteredDrawerClients().map((c, i) => ({
+    '#': i + 1, 'First Name': c.firstName, 'Last Name': c.surname, 'NUPN': c.nupn,
+    'ART Number': c.artNo, 'Sex & Age': c.sexAge, 'Phone Number': c.phone || 'Missing',
+    'Address': c.address || 'Missing', 'Facility Category': c.facilityCat,
+    'Sub-Population': c.subPop, 'ART Start Date': c.artStartStr,
+    'Latest Review Date': c.latestReviewStr, 'Last Dispensation Date': c.lastDispStr,
+    'Last Prescription Category': c.lastQty, 'Multi Month Dispensation': c.mmd,
+    'Next Visit Date': c.nextVisitStr, 'VL Result': c.vlNum !== null ? c.vlNum : 'No VL',
+    'VL Date': c.vlDateStr, 'Next Viral Load Date': c.nextVlStr, 'Status / Action Plan': c.statusPlan
+  }));
+
+  const safeName = (APP_STATE.currentDrawerTitle || 'SmartCare_Export').replace(/[^a-z0-9]+/gi, '_');
+
+  if (format === 'xlsx' && window.XLSX) {
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'LineList');
+    XLSX.writeFile(wb, `${safeName}.xlsx`);
+    return;
+  }
+
+  if (format === 'csv') {
+    const headers = Object.keys(rows[0] || {});
+    const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${safeName}.csv`;
+    a.click();
+    return;
+  }
+
+  if (format === 'doc') {
+    const headers = Object.keys(rows[0] || {});
+    const html = `<html><head><meta charset="utf-8"></head><body>
+      <h2>${APP_STATE.currentDrawerTitle}</h2>
+      <p>Facility: ${APP_STATE.meta.facility} | Report Date: ${APP_STATE.meta.reportDateStr}</p>
+      <table border="1" cellspacing="0" cellpadding="4">
+        <tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>
+        ${rows.slice(0, 1000).map(r => `<tr>${headers.map(h => `<td>${r[h]}</td>`).join('')}</tr>`).join('')}
+      </table></body></html>`;
+    const blob = new Blob([html], { type: 'application/msword' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${safeName}.doc`;
+    a.click();
+    return;
+  }
+
+  if (format === 'pdf' && window.jspdf) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+    doc.setFontSize(13);
+    doc.text(`${APP_STATE.currentDrawerTitle} (${APP_STATE.meta.facility})`, 30, 30);
+    const cols = ['First Name', 'Last Name', 'ART Number', 'Sex & Age', 'Facility Category', 'Sub-Population', 'Next Visit Date', 'VL Result', 'Next Viral Load Date', 'Status / Action Plan'];
+    doc.autoTable({ startY: 42, head: [cols], body: rows.slice(0, 800).map(r => cols.map(c => r[c])), styles: { fontSize: 7 } });
+    doc.save(`${safeName}.pdf`);
+  }
+}
+
+function renderVisualizationView() {
+  return `
+    <div class="viz-panel ${APP_STATE.vizFullscreen ? 'fullscreen-viz' : ''}" id="vizPanelRoot">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2 style="margin:0;font-size:18px;font-weight:800;">📈 Clinical Data Visualization Studio</h2>
+          <p style="margin:2px 0 0;font-size:12px;color:var(--text-muted);">Generous viewport charts with 2D/3D depth rendering, key indicator legends &amp; PNG/JPG export</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="vizCategorySel" class="pill-btn" onchange="APP_STATE.vizCategory=this.value;renderMainChart();">
+            <option value="overview">Category: Core Program Cascade</option>
+            <option value="facility">Category: Buchi Main vs. Buchi SDA</option>
+            <option value="vl">Category: Viral Load &amp; Suppression</option>
+            <option value="age_sex">Category: Age &amp; Sex Disaggregation</option>
+            <option value="mmd">Category: Multi-Month Dispensation (MMD)</option>
+          </select>
+          <select id="vizTypeSel" class="pill-btn" onchange="APP_STATE.vizType=this.value;renderMainChart();">
+            <option value="bar">1. Vertical Bar Chart</option>
+            <option value="horizontalBar">2. Horizontal Bar Chart</option>
+            <option value="doughnut">3. Donut Chart</option>
+            <option value="pie">4. Pie Chart</option>
+            <option value="line">5. Line Trend Chart</option>
+            <option value="area">6. Filled Area Chart</option>
+            <option value="polarArea">7. Polar Area Diagram</option>
+            <option value="radar">8. Radar Profile Diagram</option>
+            <option value="table">9. Summary Data Table</option>
+          </select>
+          <button class="pill-btn ${APP_STATE.vizIs3D ? 'active' : ''}" onclick="APP_STATE.vizIs3D=!APP_STATE.vizIs3D;openModule('visualizations');">
+            ${APP_STATE.vizIs3D ? '🧊 3D Diagram: ON' : '📐 2D Diagram: ON'}
+          </button>
+          <button class="pill-btn" onclick="exportChartImage('png')">🖼️ PNG</button>
+          <button class="pill-btn" onclick="exportChartImage('jpeg')">📷 JPG</button>
+          <button class="pill-btn" onclick="APP_STATE.vizFullscreen=!APP_STATE.vizFullscreen;openModule('visualizations');">
+            ${APP_STATE.vizFullscreen ? '🗗 Exit Full' : '⛶ Full Screen'}
+          </button>
+        </div>
+      </div>
+
+      <div class="viz-canvas-stage" id="vizCanvasStage">
+        <canvas id="mainVizCanvas"></canvas>
+        <div id="mainVizTableMount" style="display:none;overflow:auto;height:100%;"></div>
+      </div>
+      <div id="vizLegendKey" style="margin-top:10px;font-size:12.5px;color:var(--text-secondary);font-weight:600;"></div>
+    </div>
+  `;
+}
+
+function get3DShadowPlugin(enabled) {
+  return {
+    id: 'threeDDepthPlugin',
+    beforeDatasetsDraw(chart) {
+      if (!enabled) return;
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.34)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetX = 7;
+      ctx.shadowOffsetY = 9;
+    },
+    afterDatasetsDraw(chart) {
+      if (!enabled) return;
+      chart.ctx.restore();
+    }
+  };
+}
+
+function renderMainChart() {
+  const R = APP_STATE.artRecords;
+  const cat = APP_STATE.vizCategory;
+  const type = APP_STATE.vizType;
+  const canvas = document.getElementById('mainVizCanvas');
+  const tblMount = document.getElementById('mainVizTableMount');
+  const keyEl = document.getElementById('vizLegendKey');
+  if (!canvas || !tblMount) return;
+
+  let labels = [], values = [], bgColors = [], keyNote = '';
+
+  if (cat === 'overview') {
+    labels = ['TX_CURR (Active)', 'Suppressed VL', 'High VL (≥1,000)', 'Due for VL', 'IIT (28–89d)', 'LTFU (≥90d)', 'RTT', 'PBFW'];
+    values = [
+      R.filter(c => c.activeTx).length, R.filter(c => c.isSuppressed).length,
+      R.filter(c => c.hasHighVl).length, R.filter(c => c.dueForVl).length,
+      R.filter(c => c.isIit).length, R.filter(c => c.isLtfu).length,
+      R.filter(c => c.isRtt).length, R.filter(c => c.isPbfw).length
+    ];
+    bgColors = ['#2563eb', '#10b981', '#dc2626', '#f59e0b', '#ea580c', '#991b1b', '#0284c7', '#db2777'];
+    keyNote = 'Key Indicator Guide: Blue/Green = Active & Virally Suppressed | Red/Orange = High VL, Due for VL & Interruption Flags requiring clinical action.';
+  } else if (cat === 'facility') {
+    const main = R.filter(c => c.facilityCat !== 'BUCHI SDA');
+    const sda = R.filter(c => c.facilityCat === 'BUCHI SDA');
+    labels = ['Buchi Main Active', 'Buchi SDA Active', 'Buchi Main High VL', 'Buchi SDA High VL', 'Buchi Main PBFW', 'Buchi SDA PBFW'];
+    values = [
+      main.filter(c => c.activeTx).length, sda.filter(c => c.activeTx).length,
+      main.filter(c => c.hasHighVl).length, sda.filter(c => c.hasHighVl).length,
+      main.filter(c => c.isPbfw).length, sda.filter(c => c.isPbfw).length
+    ];
+    bgColors = ['#2563eb', '#7c3aed', '#dc2626', '#f97316', '#ec4899', '#a855f7'];
+    keyNote = 'Facility Split: Clients with ART# middle code ending in 2C or 2D are assigned to Buchi SDA when facility is Buchi Main Urban Health Centre.';
+  } else if (cat === 'vl') {
+    labels = ['Suppressed (<1,000)', 'Elevated VL (400–999)', 'Routine High VL (≥1,000)', 'Baseline High VL (≤30d)', 'Due for VL', 'Bled / No Result'];
+    values = [
+      R.filter(c => c.isSuppressed).length, R.filter(c => c.hasElevatedVl).length,
+      R.filter(c => c.vlCategory === 'Routine High VL').length, R.filter(c => c.vlCategory === 'Baseline High VL').length,
+      R.filter(c => c.dueForVl).length, R.filter(c => c.bledNoResult).length
+    ];
+    bgColors = ['#10b981', '#f59e0b', '#dc2626', '#ea580c', '#7c3aed', '#0284c7'];
+    keyNote = 'Viral Load Key: Green = Suppressed (<1,000) | Yellow = Elevated (400–999) | Red = High Viral Load (≥1,000 copies/mL).';
+  } else if (cat === 'age_sex') {
+    labels = ['Paeds (<15) F', 'Paeds (<15) M', 'Adol (15–24) F', 'Adol (15–24) M', 'Adult (25+) F', 'Adult (25+) M'];
+    values = [
+      R.filter(c => c.activeTx && c.isPaed && c.sex === 'F').length, R.filter(c => c.activeTx && c.isPaed && c.sex === 'M').length,
+      R.filter(c => c.activeTx && c.isAdol && c.sex === 'F').length, R.filter(c => c.activeTx && c.isAdol && c.sex === 'M').length,
+      R.filter(c => c.activeTx && !c.isPaed && !c.isAdol && c.sex === 'F').length, R.filter(c => c.activeTx && !c.isPaed && !c.isAdol && c.sex === 'M').length
+    ];
+    bgColors = ['#ec4899', '#06b6d4', '#a855f7', '#3b82f6', '#db2777', '#1d4ed8'];
+    keyNote = 'Demographic Disaggregation across Active TX_CURR clients by age band and biological sex.';
+  } else {
+    labels = ['6 MMD', '3 MMD', 'NOT MMD'];
+    values = [R.filter(c => c.activeTx && c.mmd === '6 MMD').length, R.filter(c => c.activeTx && c.mmd === '3 MMD').length, R.filter(c => c.activeTx && c.mmd === 'NOT MMD').length];
+    bgColors = ['#10b981', '#2563eb', '#f59e0b'];
+    keyNote = 'Multi-Month Dispensation (MMD) uptake among active TX_CURR clients.';
+  }
+
+  if (keyEl) keyEl.textContent = keyNote;
+
+  if (type === 'table') {
+    canvas.style.display = 'none';
+    tblMount.style.display = 'block';
+    const total = values.reduce((a, b) => a + b, 0) || 1;
+    tblMount.innerHTML = `<table class="client-table"><thead><tr><th>Indicator / Category</th><th>Client Count</th><th>Share (%)</th></tr></thead><tbody>${labels.map((l, i) => `<tr><td><strong>${l}</strong></td><td>${fmtNum(values[i])}</td><td>${((values[i]/total)*100).toFixed(1)}%</td></tr>`).join('')}</tbody></table>`;
+    return;
+  }
+
+  canvas.style.display = 'block';
+  tblMount.style.display = 'none';
+  if (activeChartInstance) activeChartInstance.destroy();
+
+  const chartType = type === 'horizontalBar' ? 'bar' : (type === 'area' ? 'line' : type);
+  activeChartInstance = new Chart(canvas.getContext('2d'), {
+    type: chartType,
+    data: {
+      labels,
+      datasets: [{
+        label: 'Client Count', data: values, backgroundColor: bgColors,
+        borderColor: appSettings.darkMode ? '#1e293b' : '#ffffff', borderWidth: 2,
+        borderRadius: chartType === 'bar' ? 10 : 0, fill: type === 'area', tension: 0.35
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      indexAxis: type === 'horizontalBar' ? 'y' : 'x',
+      plugins: { legend: { labels: { color: appSettings.darkMode ? '#f1f5f9' : '#0f172a', font: { weight: 'bold' } } } },
+      scales: ['pie', 'doughnut', 'polarArea', 'radar'].includes(chartType) ? {} : {
+        x: { ticks: { color: appSettings.darkMode ? '#cbd5e1' : '#334155', font: { weight: 'bold' } } },
+        y: { beginAtZero: true, ticks: { color: appSettings.darkMode ? '#cbd5e1' : '#334155', font: { weight: 'bold' } } }
+      }
+    },
+    plugins: [get3DShadowPlugin(APP_STATE.vizIs3D)]
+  });
+}
+
+function exportChartImage(fmt) {
+  const canvas = document.getElementById('mainVizCanvas');
+  if (!canvas) return;
+  const link = document.createElement('a');
+  link.download = `SmartCare_Chart.${fmt}`;
+  link.href = canvas.toDataURL(`image/${fmt}`, 0.95);
+  link.click();
+}
+
+function renderComparisonsView() {
+  const R = APP_STATE.artRecords;
+  const Q = APP_STATE.qaqiRecords;
+  const rec = APP_STATE.reconciliation;
+
+  const summaryRows = [
+    { param: 'TX_CURR (Active on ART)', art: R.filter(c => c.activeTx).length, qaqi: Q.filter(q => q.txCurr).length, advice: 'Reconcile the exact client-level status discrepancies listed in the Record-by-Record Audit table below.' },
+    { param: 'TX_NEW (New Initiations)', art: getNewClientsCohorts(R).all6m.length, qaqi: Q.filter(q => q.txNew).length, advice: 'Verify ART Start Dates within the reporting period vs. QA/QI TX_NEW flag.' },
+    { param: 'PBFW / PMTCT_ART', art: R.filter(c => c.isPbfw && c.activeTx).length, qaqi: Q.filter(q => q.pmtctArt).length, advice: 'Cross-check MCH/PMTCT register entries for pregnant and breastfeeding mothers.' },
+    { param: 'Adolescents (15–24 Yrs Active)', art: R.filter(c => c.isAdol && c.activeTx).length, qaqi: Q.filter(q => q.txCurr && q.age >= 15 && q.age <= 24).length, advice: 'Verify date of birth and age calculation as of Report Date.' },
+    { param: 'Paediatrics (<15 Yrs Active)', art: R.filter(c => c.isPaed && c.activeTx).length, qaqi: Q.filter(q => q.txCurr && q.age !== null && q.age < 15).length, advice: 'Confirm pediatric cohort retention and weight-band regimen updates.' },
+    { param: 'TX_ML (Mortality & Loss)', art: R.filter(c => c.isTxMl).length, qaqi: Q.filter(q => q.txMl).length, advice: 'Audit clients >28 days late against physical tracking logs and deceased/transfer registers.' },
+    { param: 'IIT / LTFU', art: R.filter(c => c.isIit || c.isLtfu).length, qaqi: Q.filter(q => q.ltfu).length, advice: 'Ensure reactivated clients (RTT) are cleared from LTFU in MER exports.' },
+    { param: 'RTT (Return to Treatment)', art: R.filter(c => c.isRtt).length, qaqi: Q.filter(q => q.txRtt).length, advice: 'Verify Event Date and reactivation reason in SmartCare Patient Status.' },
+    { param: 'TRANS_IN', art: R.filter(c => c.isTransIn).length, qaqi: Q.filter(q => q.transIn).length, advice: 'Confirm transfer-in documentation and prior ART start date.' },
+    { param: 'TRANS_OUT', art: R.filter(c => c.isTransOut).length, qaqi: Q.filter(q => q.transOut).length, advice: 'Ensure transferred-out clients have Patient Status = TRANSFERRED OUT.' },
+    { param: 'VL Suppressed (Numerator)', art: R.filter(c => c.activeTx && c.isSuppressed).length, qaqi: Q.filter(q => q.pvlsNum).length, advice: 'Reconcile recent DISA viral load results (<1,000 copies/mL) entered after QA/QI extraction.' }
+  ];
+
+  const allDiffRecords = [...rec.statusChanges, ...rec.onlyInArt, ...rec.onlyInQaqi.slice(0, 250)];
+
+  return `
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="viz-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2 style="margin:0;font-size:18px;font-weight:800;">⚖️ ART Register vs. QA/QI (MER) Reconciliation &amp; Exact Diffs</h2>
+            <p style="margin:2px 0 0;font-size:12px;color:var(--text-muted);">
+              Matched Composite Keys (NUPN|ART#): <strong>${fmtNum(rec.matched.length)}</strong> |
+              Status Changed: <strong class="val-red">${fmtNum(rec.statusChanges.length)}</strong> |
+              Added in ART Only: <strong>${fmtNum(rec.onlyInArt.length)}</strong> |
+              QA/QI-Only Historical: <strong>${fmtNum(rec.onlyInQaqi.length)}</strong>
+            </p>
+          </div>
+          <select id="compParamSel" class="pill-btn" onchange="APP_STATE.compParam=this.value;renderComparisonChart();">
+            ${summaryRows.map(r => `<option value="${r.param}">${r.param}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="viz-canvas-stage" style="height:52vh;min-height:360px;">
+          <canvas id="compVizCanvas"></canvas>
+        </div>
+
+        <div class="table-scroll-box" style="margin-top:14px;max-height:340px;">
+          <table class="client-table">
+            <thead>
+              <tr><th>Indicator Parameter</th><th>ART Register Count</th><th>QA/QI MER Count</th><th>Exact Difference</th><th>Actionable Audit Recommendation</th></tr>
+            </thead>
+            <tbody>
+              ${summaryRows.map(r => {
+                const diff = r.art - r.qaqi;
+                return `<tr><td><strong>${r.param}</strong></td><td>${fmtNum(r.art)}</td><td>${fmtNum(r.qaqi)}</td><td class="${diff !== 0 ? 'val-red' : ''}">${diff > 0 ? '+' : ''}${fmtNum(diff)}</td><td style="white-space:normal;min-width:280px;">${r.advice}</td></tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="category-drawer">
+        <div class="category-header-bar">
+          <div>
+            <h3>🔍 Exact Client-Level Discrepancies (Changed Statuses, Added &amp; Removed Records)</h3>
+            <p>Composite NUPN + ART# reconciliation flagging every mismatched record with an actionable clinical audit step</p>
+          </div>
+        </div>
+        <div class="table-scroll-box" style="max-height:420px;">
+          <table class="client-table">
+            <thead>
+              <tr><th>Discrepancy Type</th><th>NUPN</th><th>ART Number</th><th>Client Full Name</th><th>ART Register Value</th><th>QA/QI Report Value</th><th>Actionable Audit Recommendation</th></tr>
+            </thead>
+            <tbody>
+              ${allDiffRecords.length === 0 ? `<tr><td colspan="7" style="text-align:center;padding:20px;">Upload both ART Register and QA/QI Report to inspect exact record-level differences.</td></tr>` : ''}
+              ${allDiffRecords.map(d => `
+                <tr>
+                  <td><span class="${d.type === 'CHANGED_TX_CURR' ? 'pill-red' : (d.type === 'ADDED_IN_ART' ? 'pill-yellow' : 'pill-green')}">${d.type}</span></td>
+                  <td style="font-family:'JetBrains Mono',monospace;">${d.nupn}</td>
+                  <td style="font-family:'JetBrains Mono',monospace;">${d.artNo}</td>
+                  <td><strong>${d.name}</strong></td>
+                  <td>${d.artVal}</td>
+                  <td>${d.qaqiVal}</td>
+                  <td style="white-space:normal;min-width:300px;">${d.recommendation}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="viz-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2 style="margin:0;font-size:18px;font-weight:800;">🆕 TX_NEW 6-Month Enrolment Trend Comparison (Month, Sex &amp; Age Group)</h2>
+            <p style="margin:2px 0 0;font-size:12px;color:var(--text-muted);">Monthly new ART initiations over the 6 months prior to Report Date (${APP_STATE.meta.reportDateStr})</p>
+          </div>
+          <select id="txNewVizSel" class="pill-btn" onchange="APP_STATE.txNewVizType=this.value;renderTxNewChart();">
+            <option value="bar">1. Grouped Bar Chart (Sex by Month)</option>
+            <option value="stackedBar">2. Stacked Bar Chart (Age Bands by Month)</option>
+            <option value="line">3. Line Trend Graph</option>
+            <option value="area">4. Stacked Area Chart</option>
+            <option value="pie">5. Pie Chart (6-Month Share)</option>
+            <option value="doughnut">6. Donut Chart (Age Group Share)</option>
+            <option value="horizontalBar">7. Horizontal Bar Comparison</option>
+            <option value="table">8. Disaggregated Data Table</option>
+          </select>
+        </div>
+        <div class="viz-canvas-stage" style="height:56vh;min-height:380px;">
+          <canvas id="txNewCanvas"></canvas>
+          <div id="txNewTableMount" style="display:none;overflow:auto;height:100%;"></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderComparisonChart() {
+  renderTxNewChart();
+  const canvas = document.getElementById('compVizCanvas');
+  if (!canvas) return;
+  const R = APP_STATE.artRecords;
+  const Q = APP_STATE.qaqiRecords;
+
+  const labels = ['TX_CURR', 'TX_NEW (6m)', 'PBFW / PMTCT', 'Adolescents', 'Paediatrics', 'TX_ML', 'RTT', 'TRANS_IN', 'TRANS_OUT'];
+  const artVals = [
+    R.filter(c => c.activeTx).length, getNewClientsCohorts(R).all6m.length,
+    R.filter(c => c.isPbfw && c.activeTx).length, R.filter(c => c.isAdol && c.activeTx).length,
+    R.filter(c => c.isPaed && c.activeTx).length, R.filter(c => c.isTxMl).length,
+    R.filter(c => c.isRtt).length, R.filter(c => c.isTransIn).length, R.filter(c => c.isTransOut).length
+  ];
+  const qaqiVals = [
+    Q.filter(q => q.txCurr).length, Q.filter(q => q.txNew).length,
+    Q.filter(q => q.pmtctArt).length, Q.filter(q => q.txCurr && q.age >= 15 && q.age <= 24).length,
+    Q.filter(q => q.txCurr && q.age !== null && q.age < 15).length, Q.filter(q => q.txMl).length,
+    Q.filter(q => q.txRtt).length, Q.filter(q => q.transIn).length, Q.filter(q => q.transOut).length
+  ];
+
+  if (compChartInstance) compChartInstance.destroy();
+  compChartInstance = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'ART Register', data: artVals, backgroundColor: '#2563eb', borderRadius: 8 },
+        { label: 'QA/QI MER Report', data: qaqiVals, backgroundColor: '#7c3aed', borderRadius: 8 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
+    plugins: [get3DShadowPlugin(true)]
+  });
+}
+
+function renderTxNewChart() {
+  const canvas = document.getElementById('txNewCanvas');
+  const tbl = document.getElementById('txNewTableMount');
+  if (!canvas || !tbl) return;
+
+  const refDate = APP_STATE.meta.reportDateObj || new Date();
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(refDate.getFullYear(), refDate.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const label = d.toLocaleString('en-US', { month: 'short', year: 'numeric' });
+    months.push({ key, label, f: 0, m: 0, paed: 0, adol: 0, adult: 0, total: 0 });
+  }
+
+  const new6m = getNewClientsCohorts(APP_STATE.artRecords).all6m;
+  new6m.forEach(c => {
+    if (!c.artStartObj) return;
+    const k = `${c.artStartObj.getFullYear()}-${String(c.artStartObj.getMonth()+1).padStart(2,'0')}`;
+    const bucket = months.find(m => m.key === k);
+    if (!bucket) return;
+    bucket.total++;
+    if (c.sex === 'F') bucket.f++; else bucket.m++;
+    if (c.isPaed) bucket.paed++;
+    else if (c.isAdol) bucket.adol++;
+    else bucket.adult++;
+  });
+
+  const vType = APP_STATE.txNewVizType;
+  if (vType === 'table') {
+    canvas.style.display = 'none';
+    tbl.style.display = 'block';
+    tbl.innerHTML = `<table class="client-table"><thead><tr><th>Enrolment Month</th><th>Total TX_NEW</th><th>Female</th><th>Male</th><th>Paediatrics (&lt;15)</th><th>Adolescents (15–24)</th><th>Adults (25+)</th></tr></thead><tbody>${months.map(m => `<tr><td><strong>${m.label}</strong></td><td><strong>${fmtNum(m.total)}</strong></td><td>${fmtNum(m.f)}</td><td>${fmtNum(m.m)}</td><td>${fmtNum(m.paed)}</td><td>${fmtNum(m.adol)}</td><td>${fmtNum(m.adult)}</td></tr>`).join('')}</tbody></table>`;
+    return;
+  }
+
+  canvas.style.display = 'block';
+  tbl.style.display = 'none';
+  if (txNewChartInstance) txNewChartInstance.destroy();
+
+  const labels = months.map(m => m.label);
+  let chartType = 'bar', datasets = [], stacked = false;
+
+  if (vType === 'stackedBar' || vType === 'area') {
+    chartType = vType === 'area' ? 'line' : 'bar';
+    stacked = true;
+    datasets = [
+      { label: 'Paediatrics (<15)', data: months.map(m => m.paed), backgroundColor: '#06b6d4', borderColor: '#06b6d4', fill: vType === 'area' },
+      { label: 'Adolescents (15–24)', data: months.map(m => m.adol), backgroundColor: '#7c3aed', borderColor: '#7c3aed', fill: vType === 'area' },
+      { label: 'Adults (25+)', data: months.map(m => m.adult), backgroundColor: '#2563eb', borderColor: '#2563eb', fill: vType === 'area' }
+    ];
+  } else if (vType === 'pie' || vType === 'doughnut') {
+    chartType = vType;
+    datasets = [{
+      label: 'TX_NEW',
+      data: vType === 'doughnut' ? [months.reduce((a,b)=>a+b.paed,0), months.reduce((a,b)=>a+b.adol,0), months.reduce((a,b)=>a+b.adult,0)] : months.map(m => m.total),
+      backgroundColor: ['#2563eb', '#7c3aed', '#06b6d4', '#10b981', '#f59e0b', '#ec4899']
+    }];
+  } else {
+    chartType = vType === 'horizontalBar' ? 'bar' : vType;
+    datasets = [
+      { label: 'Female TX_NEW', data: months.map(m => m.f), backgroundColor: '#ec4899', borderColor: '#ec4899', borderRadius: 6 },
+      { label: 'Male TX_NEW', data: months.map(m => m.m), backgroundColor: '#2563eb', borderColor: '#2563eb', borderRadius: 6 }
+    ];
+  }
+
+  txNewChartInstance = new Chart(canvas.getContext('2d'), {
+    type: chartType,
+    data: { labels: vType === 'doughnut' ? ['Paediatrics (<15)', 'Adolescents (15–24)', 'Adults (25+)'] : labels, datasets },
+    options: { responsive: true, maintainAspectRatio: false, indexAxis: vType === 'horizontalBar' ? 'y' : 'x', scales: ['pie', 'doughnut'].includes(chartType) ? {} : { x: { stacked }, y: { stacked, beginAtZero: true } } },
+    plugins: [get3DShadowPlugin(true)]
+  });
+}
+
+function renderUploadView() {
+  return `
+    <div class="upload-hero">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="brand-badge" style="width:48px;height:48px;font-size:20px;">📤</div>
+        <div>
+          <h2 style="margin:0;font-size:21px;font-weight:800;">Ingest Facility Source Data Documents</h2>
+          <p style="margin:3px 0 0;color:var(--text-secondary);font-size:13px;">
+            100% browser-based local parsing — zero server uploads. Upload your SmartCare ART Register, PEPFAR MER QA/QI Report, or both.
+          </p>
+        </div>
+      </div>
+
+      <div class="upload-grid">
+        <div class="drop-zone" onclick="document.getElementById('artFileInput').click()"
+             ondragover="event.preventDefault();this.classList.add('dragover')"
+             ondragleave="this.classList.remove('dragover')"
+             ondrop="event.preventDefault();this.classList.remove('dragover');handleFileUpload(event.dataTransfer.files,'art')">
+          <div style="font-size:36px;">📗</div>
+          <h4>1. Upload SmartCare ART Register</h4>
+          <p>Supports .xlsx, .xls, .csv (e.g., ART_Register_ReportDec26.xlsx)</p>
+          <span class="file-status-pill" id="artStatusPill">${APP_STATE.artRecords.length ? `✅ Loaded (${fmtNum(APP_STATE.artRecords.length)} rows)` : 'Click or Drop ART Register File'}</span>
+          <input type="file" id="artFileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleFileUpload(this.files,'art')" />
+        </div>
+
+        <div class="drop-zone" onclick="document.getElementById('qaqiFileInput').click()"
+             ondragover="event.preventDefault();this.classList.add('dragover')"
+             ondragleave="this.classList.remove('dragover')"
+             ondrop="event.preventDefault();this.classList.remove('dragover');handleFileUpload(event.dataTransfer.files,'qaqi')">
+          <div style="font-size:36px;">📘</div>
+          <h4>2. Upload PEPFAR MER QA/QI Report</h4>
+          <p>Supports .xlsx, .xls, .csv (e.g., QAQI_Report_Dec26.xlsx)</p>
+          <span class="file-status-pill" id="qaqiStatusPill">${APP_STATE.qaqiRecords.length ? `✅ Loaded (${fmtNum(APP_STATE.qaqiRecords.length)} rows)` : 'Click or Drop QA/QI Report File'}</span>
+          <input type="file" id="qaqiFileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleFileUpload(this.files,'qaqi')" />
+        </div>
+
+        <div class="drop-zone" onclick="document.getElementById('bothFileInput').click()"
+             ondragover="event.preventDefault();this.classList.add('dragover')"
+             ondragleave="this.classList.remove('dragover')"
+             ondrop="event.preventDefault();this.classList.remove('dragover');handleFileUpload(event.dataTransfer.files,'auto')">
+          <div style="font-size:36px;">🗂️</div>
+          <h4>3. Batch Upload Both Files Together</h4>
+          <p>Select multiple spreadsheets simultaneously for auto-detection &amp; reconciliation</p>
+          <span class="file-status-pill">Select Multiple Files</span>
+          <input type="file" id="bothFileInput" accept=".xlsx,.xls,.csv" multiple style="display:none;" onchange="handleFileUpload(this.files,'auto')" />
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="uploadProgressWrap" style="display:none;">
+        <div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;">
+          <span id="uploadProgressMsg">Initializing parser...</span>
+          <span id="uploadProgressPct">0%</span>
+        </div>
+        <div class="progress-bar-outer"><div class="progress-bar-inner" id="uploadProgressBar"></div></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAiAdvisorView() {
+  const R = APP_STATE.artRecords;
+  const active = R.filter(c => c.activeTx).length;
+  const hvl = R.filter(c => c.hasHighVl && c.activeTx).length;
+  const dueVl = R.filter(c => c.dueForVl).length;
+  const iit = R.filter(c => c.isIit).length;
+
+  return `
+    <div class="viz-panel">
+      <h2 style="margin:0 0 6px;font-size:19px;font-weight:800;">🤖 Open-Source AI Clinical &amp; QI Advisor (Zambia National &amp; WHO HIV Guidelines)</h2>
+      <p style="margin:0 0 14px;font-size:12.5px;color:var(--text-secondary);">
+        Connects to your local Ollama / Open-Source LLM endpoint using aggregate facility metrics (zero patient PII leaves your browser) or generates an instant built-in guideline action brief.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+        <input type="text" id="aiEndpointInp" value="${appSettings.ollamaUrl}" style="flex:1;min-width:240px;padding:9px 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);" />
+        <input type="text" id="aiModelInp" value="${appSettings.ollamaModel}" style="width:150px;padding:9px 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);" />
+        <button class="pill-btn active" onclick="runAiClinicalAdvisor()">✨ Generate Clinical QI Brief</button>
+      </div>
+      <div style="background:var(--bg-elevated);border:1px solid var(--border-color);border-radius:14px;padding:16px;white-space:pre-wrap;line-height:1.6;font-size:13.5px;" id="aiOutputBox">${APP_STATE.aiResponse || `Facility Snapshot Ready (${APP_STATE.meta.facility}):\n• Active TX_CURR: ${fmtNum(active)}\n• Active High Viral Load (≥1,000 cp/mL): ${fmtNum(hvl)}\n• Due for Viral Load: ${fmtNum(dueVl)}\n• Interruption in Treatment (IIT 28–89d): ${fmtNum(iit)}\n\nClick "Generate Clinical QI Brief" to run local Ollama inference or generate the Zambia Consolidated HIV Guidelines clinical action plan.`}</div>
+    </div>
+  `;
+}
+
+async function runAiClinicalAdvisor() {
+  const out = document.getElementById('aiOutputBox');
+  const url = document.getElementById('aiEndpointInp')?.value || appSettings.ollamaUrl;
+  const model = document.getElementById('aiModelInp')?.value || appSettings.ollamaModel;
+  appSettings.ollamaUrl = url; appSettings.ollamaModel = model; saveSettings();
+
+  const R = APP_STATE.artRecords;
+  const prompt = `You are an HIV/ART Clinical Advisor in Zambia aligned with Zambia Consolidated HIV Guidelines and WHO Guidelines. Facility: ${APP_STATE.meta.facility}. TX_CURR: ${R.filter(c=>c.activeTx).length}, High VL: ${R.filter(c=>c.hasHighVl&&c.activeTx).length}, Due for VL: ${R.filter(c=>c.dueForVl).length}, IIT: ${R.filter(c=>c.isIit).length}, PBFW: ${R.filter(c=>c.isPbfw).length}, Paediatrics: ${R.filter(c=>c.isPaed).length}. Provide concise clinical & QA/QI recommendations.`;
+
+  if (out) out.textContent = 'Querying open-source AI engine...';
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, prompt, stream: false }) });
+    const data = await res.json();
+    APP_STATE.aiResponse = data.response || JSON.stringify(data);
+  } catch (e) {
+    APP_STATE.aiResponse = `📋 ZAMBIA NATIONAL & WHO HIV GUIDELINES CLINICAL BRIEF (${APP_STATE.meta.facility} — ${APP_STATE.meta.reportDateStr}):\n\n` +
+      `1. VIRAL LOAD SUPPRESSION & HIGH VL (${fmtNum(R.filter(c=>c.hasHighVl&&c.activeTx).length)} Active High VL):\n` +
+      `   • Enroll 100% of unsuppressed clients (VL ≥1,000 cp/mL) into Enhanced Adherence Counseling (EAC) immediately and repeat VL after 3 months of documented good adherence.\n` +
+      `   • Prioritize PBFW clients on the 3-monthly VL schedule and review 400–999 cp/mL low-level viremia cases.\n\n` +
+      `2. RETENTION & INTERRUPTION IN TREATMENT (${fmtNum(R.filter(c=>c.isIit).length)} IIT | ${fmtNum(R.filter(c=>c.isLtfu).length)} LTFU):\n` +
+      `   • Deploy community lay counselors to trace clients >7 days late and close out silent transfers in SmartCare.\n` +
+      `   • Reconcile the ${fmtNum(APP_STATE.reconciliation.statusChanges.length)} TX_CURR discrepancies between ART Register and QA/QI MER reports prior to submission.\n\n` +
+      `(Note: Local Ollama endpoint at ${url} was unreachable from browser; generated deterministic guideline brief instead.)`;
+  }
+  if (out) out.textContent = APP_STATE.aiResponse;
+}
+
+function renderSettingsView() {
+  const themes = [
+    ['3d-light', '1. 3D Dimensional (Default Light)'],
+    ['3d-dark', '2. 3D Dimensional Dark'],
+    ['professional', '3. Professional Clinical Blue'],
+    ['clean', '4. Clean Minimalist'],
+    ['simple-lines', '5. Simple with Lines'],
+    ['emerald-health', '6. Emerald Public Health'],
+    ['royal-violet', '7. Royal Violet 3D'],
+    ['sunset-amber', '8. Sunset Amber'],
+    ['ocean-teal', '9. Ocean Teal'],
+    ['midnight-slate', '10. Midnight Slate Dark'],
+    ['custom', '11. Custom Color Wheel Theme']
+  ];
+
+  const views = [
+    ['standard', '1. Standard View (Default)'], ['compact', '2. Compact View'],
+    ['ultra', '3. Ultra-Dense Table View'], ['spacious', '4. Spacious Executive View'],
+    ['presentation', '5. Large Presentation View'], ['clinical-audit', '6. Clinical Audit Focus'],
+    ['wallboard', '7. Facility Wallboard Mode'], ['tablet', '8. Tablet Touch-Friendly'],
+    ['print-ready', '9. High-Contrast Print Ready'], ['split-focus', '10. Single-Category Focus View']
+  ];
+
+  const fonts = [
+    ["'Plus Jakarta Sans', 'Inter', sans-serif", 'Plus Jakarta Sans (Modern 3D)'],
+    ["'Inter', sans-serif", 'Inter'], ["'Roboto', sans-serif", 'Roboto'],
+    ["'Poppins', sans-serif", 'Poppins'], ["'Segoe UI', Tahoma, sans-serif", 'Segoe UI'],
+    ["'JetBrains Mono', monospace", 'JetBrains Mono']
+  ];
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <h2 style="margin:0;font-size:20px;font-weight:800;">⚙️ Platform Preferences &amp; Visual Appearance Settings</h2>
+        <p style="margin:2px 0 0;font-size:12.5px;color:var(--text-muted);">All preferences persist automatically in your browser (localStorage)</p>
+      </div>
+      <button class="pill-btn danger" onclick="resetSettingsToDefault()">↺ Reset Settings to Default</button>
+    </div>
+
+    <div class="settings-grid">
+      <div class="settings-card">
+        <h3>🎨 Theme &amp; Layout View Mode</h3>
+        <div class="setting-row">
+          <label>Select Theme Preset (10+ Themes)</label>
+          <select onchange="selectThemePreset(this.value)">
+            ${themes.map(([val, lbl]) => `<option value="${val}" ${appSettings.themePreset === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+          </select>
+        </div>
+        <div class="setting-row">
+          <label>Select View Density Mode (10 Views)</label>
+          <select onchange="appSettings.viewMode=this.value;saveSettings();">
+            ${views.map(([val, lbl]) => `<option value="${val}" ${appSettings.viewMode === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="setting-row">
+            <label>Primary Accent Color</label>
+            <input type="color" value="${appSettings.customPrimary}" onchange="appSettings.themePreset='custom';appSettings.customPrimary=this.value;saveSettings();" />
+          </div>
+          <div class="setting-row">
+            <label>Secondary Accent Color</label>
+            <input type="color" value="${appSettings.customSecondary}" onchange="appSettings.themePreset='custom';appSettings.customSecondary=this.value;saveSettings();" />
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <h3>🌈 Category Header &amp; Marquee Ribbon Colors</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="setting-row">
+            <label>Category Header Gradient Start</label>
+            <input type="color" value="${appSettings.catGrad1}" onchange="appSettings.catGrad1=this.value;saveSettings();" />
+          </div>
+          <div class="setting-row">
+            <label>Category Header Gradient End</label>
+            <input type="color" value="${appSettings.catGrad2}" onchange="appSettings.catGrad2=this.value;saveSettings();" />
+          </div>
+        </div>
+        <p style="font-size:11.5px;color:var(--text-muted);margin:0 0 10px;">Header text color automatically switches between light and dark based on luminance contrast.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <div class="setting-row"><label>Ribbon Start</label><input type="color" value="${appSettings.marqueeBg1}" onchange="appSettings.marqueeBg1=this.value;saveSettings();" /></div>
+          <div class="setting-row"><label>Ribbon End</label><input type="color" value="${appSettings.marqueeBg2}" onchange="appSettings.marqueeBg2=this.value;saveSettings();" /></div>
+          <div class="setting-row"><label>Ribbon Text</label><input type="color" value="${appSettings.marqueeTextColor}" onchange="appSettings.marqueeTextColor=this.value;saveSettings();" /></div>
+        </div>
+        <div class="setting-row">
+          <label>Marquee Scroll Speed: <strong>${appSettings.marqueeSpeed}s</strong> (Lower = Faster)</label>
+          <input type="range" min="10" max="70" value="${appSettings.marqueeSpeed}" oninput="appSettings.marqueeSpeed=Number(this.value);saveSettings();" />
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <h3>🔤 Typography &amp; Readability</h3>
+        <div class="setting-row">
+          <label>Font Family</label>
+          <select onchange="appSettings.fontFamily=this.value;saveSettings();">
+            ${fonts.map(([val, lbl]) => `<option value="${val}" ${appSettings.fontFamily === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+          </select>
+        </div>
+        <div class="setting-row">
+          <label>Base Font Size: <strong>${appSettings.fontSize}px</strong></label>
+          <input type="range" min="11" max="19" value="${appSettings.fontSize}" oninput="appSettings.fontSize=Number(this.value);saveSettings();" />
+        </div>
+        <div class="setting-row">
+          <label>Font Style</label>
+          <select onchange="appSettings.fontStyle=this.value;saveSettings();">
+            <option value="normal" ${appSettings.fontStyle === 'normal' ? 'selected' : ''}>Normal</option>
+            <option value="italic" ${appSettings.fontStyle === 'italic' ? 'selected' : ''}>Italic</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <h3>🚨 Attention Alerts &amp; Reporting Scope</h3>
+        <div class="setting-row"><label><input type="checkbox" ${appSettings.showAlerts ? 'checked' : ''} onchange="appSettings.showAlerts=this.checked;saveSettings();" /> Enable Blinking Red Attention Indicators</label></div>
+        <div class="setting-row">
+          <label>Attention Indicator Style</label>
+          <select onchange="appSettings.alertStyle=this.value;saveSettings();">
+            <option value="dot" ${appSettings.alertStyle === 'dot' ? 'selected' : ''}>Small Blinking Dot</option>
+            <option value="ribbon" ${appSettings.alertStyle === 'ribbon' ? 'selected' : ''}>Top Blinking Ribbon Banner</option>
+          </select>
+        </div>
+        <div class="setting-row"><label><input type="checkbox" ${appSettings.attendedFullPeriod ? 'checked' : ''} onchange="appSettings.attendedFullPeriod=this.checked;saveSettings();" /> Count "Clients Attended To" Across Full Reporting Period (Off = Exact Report Date Only)</label></div>
+      </div>
+    </div>
+  `;
+}
+
+function selectThemePreset(preset) {
+  appSettings.themePreset = preset;
+  const map = {
+    '3d-light': { dark: false, d3: true, p: '#2563eb', s: '#7c3aed', g1: '#1d4ed8', g2: '#7c3aed' },
+    '3d-dark': { dark: true, d3: true, p: '#3b82f6', s: '#8b5cf6', g1: '#1e3a8a', g2: '#5b21b6' },
+    'professional': { dark: false, d3: true, p: '#0369a1', s: '#0284c7', g1: '#0c4a6e', g2: '#0284c7' },
+    'clean': { dark: false, d3: false, p: '#334155', s: '#475569', g1: '#1e293b', g2: '#475569' },
+    'simple-lines': { dark: false, d3: false, p: '#2563eb', s: '#1d4ed8', g1: '#1d4ed8', g2: '#2563eb' },
+    'emerald-health': { dark: false, d3: true, p: '#059669', s: '#0d9488', g1: '#065f46', g2: '#0d9488' },
+    'royal-violet': { dark: false, d3: true, p: '#7c3aed', s: '#db2777', g1: '#5b21b6', g2: '#be185d' },
+    'sunset-amber': { dark: false, d3: true, p: '#d97706', s: '#ea580c', g1: '#b45309', g2: '#c2410c' },
+    'ocean-teal': { dark: false, d3: true, p: '#0891b2', s: '#2563eb', g1: '#155e75', g2: '#1d4ed8' },
+    'midnight-slate': { dark: true, d3: true, p: '#38bdf8', s: '#818cf8', g1: '#0f172a', g2: '#312e81' }
+  };
+  if (map[preset]) {
+    appSettings.darkMode = map[preset].dark;
+    appSettings.is3D = map[preset].d3;
+    appSettings.customPrimary = map[preset].p;
+    appSettings.customSecondary = map[preset].s;
+    appSettings.catGrad1 = map[preset].g1;
+    appSettings.catGrad2 = map[preset].g2;
+  }
+  saveSettings();
+  openModule('settings');
+}
+
+function resetSettingsToDefault() { appSettings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS)); saveSettings(); openModule('settings'); }
+
+let activeSeconds = 0;
+let modalShownThisSession = false;
+setInterval(() => {
+  if (document.visibilityState === 'visible' && !modalShownThisSession) {
+    activeSeconds++;
+    if (activeSeconds >= 600) {
+      modalShownThisSession = true;
+      document.getElementById('supportModal')?.classList.add('open');
+    }
+  }
+}, 1000);
+
+function closeSupportModal() { document.getElementById('supportModal')?.classList.remove('open'); }
+
+window.addEventListener('DOMContentLoaded', () => { applySettingsToDOM(); openModule('upload'); });
+</script>
+</body>
+</html>
