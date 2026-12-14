@@ -1,0 +1,3436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartCare ART Register & QA/QI Analytics Suite v2.5</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #eef2f9;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #f8fafc;
+      --bg-sidebar: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-sidebar: #0f172a;
+      --sidebar-border: rgba(15, 23, 42, 0.12);
+      --sidebar-hover: rgba(37, 99, 235, 0.1);
+      --sidebar-chip: rgba(37, 99, 235, 0.12);
+      --accent: #2563eb;
+      --accent-2: #06b6d4;
+      --accent-glow: rgba(37, 99, 235, 0.28);
+      --border-color: rgba(15, 23, 42, 0.12);
+      --card-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.14), 0 4px 0 0 rgba(15, 23, 42, 0.08);
+      --card-shadow-hover: 0 20px 34px -10px rgba(37, 99, 235, 0.28), 0 6px 0 0 var(--accent);
+      --header-grad-start: #1d4ed8;
+      --header-grad-end: #0ea5e9;
+      --table-head-start: #1d4ed8;
+      --table-head-end: #0ea5e9;
+      --table-head-text: #ffffff;
+      --marquee-bg: #0f172a;
+      --marquee-text: #38bdf8;
+      --marquee-speed: 34s;
+      --app-font: 'Inter', system-ui, -apple-system, sans-serif;
+      --app-font-size: 14px;
+      --card-radius: 16px;
+      --card-border-width: 1px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--app-font);
+      font-size: var(--app-font-size);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      overflow: hidden;
+    }
+
+    /* App Shell Layout with Independent Sidebar Scrolling */
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    #sidebar {
+      width: 288px;
+      min-width: 288px;
+      height: 100vh;
+      background: var(--bg-sidebar);
+      color: var(--text-sidebar);
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      transition: width 0.25s ease, min-width 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--sidebar-border);
+      z-index: 30;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-color) transparent;
+    }
+
+    #sidebar.collapsed {
+      width: 72px;
+      min-width: 72px;
+    }
+    #sidebar.collapsed .sidebar-hide-collapsed {
+      display: none !important;
+    }
+    #sidebar.collapsed .nav-item {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .main-column {
+      flex: 1;
+      min-width: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #main-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      padding: 16px 20px 32px 20px;
+    }
+
+    /* High-Impact 3D Card, Extruded Bevel & Specular Sheen */
+    .card-3d {
+      background: var(--bg-surface);
+      border: var(--card-border-width) solid var(--border-color);
+      border-radius: var(--card-radius);
+      box-shadow:
+        var(--card-shadow),
+        inset 0 1.5px 0 0 rgba(255, 255, 255, 0.55),
+        inset 0 -2px 0 0 rgba(15, 23, 42, 0.06);
+      transition: transform 0.18s cubic-bezier(.22,.61,.36,1), box-shadow 0.22s ease, border-color 0.2s ease;
+      transform-style: preserve-3d;
+      position: relative;
+      will-change: transform;
+    }
+    .card-3d-interactive {
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .card-3d-interactive::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 62%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .card-3d-interactive:hover::after {
+      opacity: 1;
+    }
+    .card-3d-interactive:hover {
+      transform: perspective(900px) rotateX(var(--rx, 2deg)) rotateY(var(--ry, 0deg)) translateY(-6px) scale(1.015);
+      box-shadow:
+        0 24px 38px -12px var(--accent-glow),
+        0 8px 0 0 var(--accent),
+        inset 0 2px 0 0 rgba(255,255,255,0.65);
+      border-color: var(--accent);
+    }
+    .card-3d-interactive:active {
+      transform: perspective(900px) translateY(2px) scale(0.99);
+      box-shadow: 0 4px 10px -2px var(--accent-glow), 0 2px 0 0 var(--accent);
+    }
+    .card-3d-interactive.active-card {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow), 0 18px 32px -10px var(--accent-glow), 0 7px 0 0 var(--accent);
+    }
+
+    /* 3D Tactile Buttons */
+    button, label[for^="file-input-"] {
+      transition: transform 0.14s cubic-bezier(.22,.61,.36,1), box-shadow 0.16s ease, filter 0.16s ease;
+      box-shadow: 0 4px 0 0 rgba(15, 23, 42, 0.16), 0 6px 14px -4px rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+    button:hover:not(:disabled), label[for^="file-input-"]:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 0 rgba(15, 23, 42, 0.18), 0 10px 20px -4px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+    button:active:not(:disabled), label[for^="file-input-"]:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 0 rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+
+    /* 3D Category Header Bar */
+    .category-header-bar {
+      box-shadow:
+        0 14px 28px -8px rgba(15, 23, 42, 0.32),
+        0 5px 0 0 rgba(15, 23, 42, 0.18),
+        inset 0 2px 0 0 rgba(255, 255, 255, 0.35) !important;
+      transform: perspective(1000px) translateZ(0);
+    }
+
+    /* 3D Sidebar Elevation */
+    #sidebar {
+      box-shadow: 8px 0 28px -6px rgba(15, 23, 42, 0.18);
+    }
+
+    /* View Type Modifiers */
+    body.view-emphasized-lines .card-3d,
+    body.view-emphasized-lines .category-header-bar {
+      border-width: 2.5px !important;
+      border-color: var(--accent) !important;
+    }
+    body.view-emphasized-lines table th,
+    body.view-emphasized-lines table td {
+      border: 1.5px solid var(--border-color) !important;
+    }
+    body.view-compact #main-scroll { padding: 10px 14px; }
+    body.view-compact .kpi-grid { gap: 10px !important; }
+    body.view-compact .card-3d { padding: 10px 12px !important; }
+    body.view-spacious .kpi-grid { gap: 22px !important; }
+    body.view-glass .card-3d {
+      backdrop-filter: blur(14px);
+      background: rgba(255, 255, 255, 0.78);
+    }
+    body.dark-mode.view-glass .card-3d {
+      background: rgba(15, 23, 42, 0.78);
+    }
+    body.view-flat .card-3d {
+      box-shadow: none !important;
+      transform: none !important;
+    }
+    body.view-rounded .card-3d { border-radius: 26px !important; }
+    body.view-sharp .card-3d { border-radius: 4px !important; }
+    body.view-neobrutal .card-3d {
+      border: 3px solid #0f172a !important;
+      box-shadow: 5px 5px 0 0 #0f172a !important;
+      border-radius: 10px !important;
+    }
+    body.view-dense-table table td,
+    body.view-dense-table table th {
+      padding: 4px 8px !important;
+      font-size: 12px !important;
+    }
+    body.view-focus-cards .kpi-grid {
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important;
+    }
+
+    /* Marquee Strip */
+    .marquee-wrap {
+      background: var(--marquee-bg);
+      color: var(--marquee-text);
+      overflow: hidden;
+      white-space: nowrap;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      height: 34px;
+      display: flex;
+      align-items: center;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .marquee-track {
+      display: inline-block;
+      padding-left: 100%;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      animation: marquee-scroll var(--marquee-speed) linear infinite;
+    }
+    .marquee-wrap:hover .marquee-track {
+      animation-play-state: paused;
+    }
+    @keyframes marquee-scroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* Category Header Bar */
+    .category-header-bar {
+      background: linear-gradient(135deg, var(--header-grad-start), var(--header-grad-end));
+      border-radius: 14px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Blinking Attention Indicators */
+    @keyframes blink-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.28; transform: scale(1.08); }
+    }
+    .attention-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      background: #ef4444;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
+      animation: blink-pulse 1.1s infinite ease-in-out;
+      display: inline-block;
+    }
+    .attention-ribbon {
+      background: linear-gradient(90deg, #dc2626, #ef4444);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      box-shadow: 0 2px 10px rgba(220, 38, 38, 0.55);
+      animation: blink-pulse 1.1s infinite ease-in-out;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Sticky Table Headers */
+    .table-scroll-wrap {
+      max-height: 520px;
+      overflow: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+    }
+    .table-scroll-wrap.full-height {
+      max-height: calc(100vh - 280px);
+    }
+    .sticky-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: linear-gradient(135deg, var(--table-head-start), var(--table-head-end));
+      color: var(--table-head-text);
+      border-bottom: 2px solid var(--accent);
+      white-space: nowrap;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .sticky-table tbody tr {
+      border-bottom: 1px solid var(--border-color);
+      transition: background 0.12s ease;
+    }
+    .sticky-table tbody tr:hover {
+      background: var(--accent-glow);
+    }
+    .sticky-table tbody td {
+      padding: 9px 12px;
+      font-size: 13px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    /* Animated Top-Down Drawer */
+    .drawer-panel {
+      animation: drawerSlideDown 0.25s cubic-bezier(.16,1,.3,1);
+    }
+    @keyframes drawerSlideDown {
+      from { opacity: 0; transform: perspective(1100px) rotateX(-10deg) translateY(-14px); transform-origin: top center; }
+      to { opacity: 1; transform: perspective(1100px) rotateX(0deg) translateY(0); transform-origin: top center; }
+    }
+
+    /* Viewport-Sized Chart Container */
+    .chart-viewport-box {
+      position: relative;
+      height: calc(100vh - 290px);
+      min-height: 400px;
+      width: 100%;
+    }
+
+    /* 3D Modal Perspective */
+    .modal-3d-card {
+      transform: perspective(1200px) rotateX(0deg);
+      animation: modal3dIn 0.28s cubic-bezier(.16,1,.3,1);
+      box-shadow: 0 28px 60px -15px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.18);
+    }
+    @keyframes modal3dIn {
+      from { opacity: 0; transform: perspective(1200px) rotateX(8deg) scale(0.95); }
+      to { opacity: 1; transform: perspective(1200px) rotateX(0deg) scale(1); }
+    }
+
+    /* Nav Item Active */
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      color: var(--text-sidebar);
+      opacity: 0.85;
+      border: 1px solid transparent;
+    }
+    .nav-item:hover {
+      background: var(--sidebar-hover);
+      color: var(--text-sidebar);
+      opacity: 1;
+      transform: perspective(600px) translateX(4px) translateZ(6px);
+      box-shadow: 0 4px 10px -3px rgba(15, 23, 42, 0.14);
+    }
+    .nav-item.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      opacity: 1;
+      font-weight: 700;
+      transform: perspective(600px) translateX(4px) translateZ(10px);
+      box-shadow: 0 6px 16px -4px var(--accent-glow), 0 3px 0 0 rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+    body.view-emphasized-lines .nav-item {
+      border-color: var(--sidebar-border);
+    }
+    body.view-rounded .nav-item { border-radius: 18px; }
+    body.view-sharp .nav-item { border-radius: 3px; }
+    body.view-neobrutal .nav-item { border: 2px solid var(--text-sidebar); }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,0.55); }
+
+    @media print {
+      #sidebar, .top-utility-bar, .marquee-wrap, .no-print { display: none !important; }
+      #main-scroll { overflow: visible !important; height: auto !important; }
+      .app-shell { height: auto !important; display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Collapsible Left Sidebar with Independent Scrolling -->
+    <aside id="sidebar">
+      <!-- Sidebar Toggle & Brand -->
+      <div class="p-3 flex items-center justify-between border-b" style="border-color: var(--sidebar-border);">
+        <div class="flex items-center gap-2 sidebar-hide-collapsed">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-white shadow-md" style="background: linear-gradient(135deg, var(--accent), var(--accent-2));">SC</div>
+          <div>
+            <div class="text-xs font-extrabold tracking-wide uppercase">SmartCare v2.5</div>
+            <div class="text-[10px] opacity-70">HIV/ART Clinical Suite</div>
+          </div>
+        </div>
+        <button id="btn-toggle-sidebar" title="Collapse / Expand Sidebar" class="p-1.5 rounded-lg transition" style="color: var(--text-sidebar);">
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Profile Board -->
+      <div class="p-3.5 border-b sidebar-hide-collapsed" style="border-color: var(--sidebar-border);">
+        <div class="flex items-center gap-3">
+          <div class="relative group shrink-0">
+            <img id="profile-photo-img" src="" alt="Profile" class="w-14 h-14 rounded-full object-cover border-2 shadow-md hidden" style="border-color: var(--accent);" />
+            <div id="profile-photo-placeholder" class="w-14 h-14 rounded-full flex items-center justify-center font-extrabold text-lg text-white border-2 shadow-md" style="background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: var(--accent);">SC</div>
+            <label for="profile-photo-input" title="Upload Profile Photo" class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full text-white flex items-center justify-center cursor-pointer shadow" style="background: var(--accent);">
+              <i data-lucide="camera" class="w-3 h-3"></i>
+            </label>
+            <input id="profile-photo-input" type="file" accept="image/*" class="hidden" />
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold tracking-wide truncate">MR. STEVEN CHILUMBA</div>
+            <div class="text-[10px] font-bold leading-tight mt-0.5" style="color: var(--accent);">CLINICAL OFFICER GENERAL – ART PROVIDER</div>
+          </div>
+        </div>
+        <div class="mt-2.5 space-y-1 text-[11px] opacity-90">
+          <div class="flex items-center gap-1.5 truncate"><i data-lucide="phone" class="w-3 h-3 shrink-0" style="color: var(--accent);"></i><span>0961288735 / 0951850123</span></div>
+          <div class="flex items-center gap-1.5 truncate"><i data-lucide="mail" class="w-3 h-3 shrink-0" style="color: var(--accent);"></i><span>STEVENFCHILUMBA@OUTLOOK.COM</span></div>
+          <div class="flex flex-wrap gap-1.5 pt-1 text-[10px]">
+            <span class="px-1.5 py-0.5 rounded font-semibold" style="background: var(--sidebar-chip);">FB: STEVEN CHILUMBA</span>
+            <span class="px-1.5 py-0.5 rounded font-semibold" style="background: var(--sidebar-chip);">X: MR. STEVEN CHILUMBA</span>
+            <span class="px-1.5 py-0.5 rounded font-semibold" style="background: var(--sidebar-chip);">IG: MR. STEVEN_CHILUMBA</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav id="sidebar-nav" class="p-2.5 space-y-1 flex-1"></nav>
+
+      <!-- Support Trigger in Sidebar Footer -->
+      <div class="p-3 border-t sidebar-hide-collapsed" style="border-color: var(--sidebar-border);">
+        <button id="btn-open-support" class="w-full py-2 px-3 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2 transition hover:opacity-95 shadow" style="background: linear-gradient(135deg, #f59e0b, #ea580c);">
+          <i data-lucide="coffee" class="w-3.5 h-3.5"></i>
+          <span>Support Developer</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="main-column">
+      <!-- Top Utility Bar -->
+      <header class="top-utility-bar px-4 py-2.5 flex items-center justify-between gap-3 border-b shrink-0" style="background: var(--bg-surface); border-color: var(--border-color);">
+        <div class="min-w-0">
+          <h1 class="text-sm md:text-base font-extrabold tracking-tight truncate" style="color: var(--text-primary);">SMARTCARE ART REGISTER &amp; QA/QI ANALYTICS SUITE</h1>
+          <div class="text-[11px] font-semibold truncate" style="color: var(--text-secondary);">CREATED BY STEVEN CHILUMBA - ART PROVIDER</div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap shrink-0">
+          <!-- Quick Theme Selector -->
+          <select id="header-theme-select" title="Quick 3D Theme" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border outline-none cursor-pointer" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);"></select>
+          <!-- Dark/Light Quick Toggle -->
+          <button id="btn-header-dark" title="Toggle Dark / Light Mode" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 hover:opacity-85 transition" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+            <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Dark/Light</span>
+          </button>
+          <!-- Reset Data -->
+          <button id="btn-header-reset" title="Reset & Remove Uploaded Data" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">Reset Data</span>
+          </button>
+          <!-- Settings -->
+          <button id="btn-header-settings" title="Open Settings" class="px-2.5 py-1.5 rounded-lg text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm" style="background: var(--accent);">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Settings</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrolling Marquee Ribbon -->
+      <div class="marquee-wrap" id="marquee-bar">
+        <div class="marquee-track" id="marquee-text">
+          CREATED BY STEVEN CHILUMBA - +260961288735/+260951850123 – STEVENFCHILUMBA@OUTLOOK.COM – FB: STEVEN CHILUMBA – X: MR. STEVEN CHILUMBA – INSTAGRAM: MR. STEVEN_CHILUMBA
+        </div>
+      </div>
+
+      <!-- Facility Information Bar -->
+      <div id="facility-bar" class="px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs shrink-0" style="background: var(--bg-surface-2); border-color: var(--border-color);">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <div><span class="font-bold opacity-70">Facility:</span> <span id="meta-facility" class="font-extrabold text-blue-600 dark:text-sky-400">Awaiting Dataset Upload</span></div>
+          <div><span class="font-bold opacity-70">District:</span> <span id="meta-district" class="font-semibold">—</span></div>
+          <div><span class="font-bold opacity-70">Province:</span> <span id="meta-province" class="font-semibold">—</span></div>
+          <div><span class="font-bold opacity-70">Reporting Period:</span> <span id="meta-period" class="font-semibold">—</span></div>
+          <div><span class="font-bold opacity-70">Report Date:</span> <span id="meta-report-date" class="font-extrabold text-emerald-600 dark:text-emerald-400">—</span></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="meta-buchi-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">Buchi 2C/2D SDA Logic Active</span>
+          <span id="meta-counts-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200/80 text-slate-800">ART: 0 | QA/QI: 0 | DISA: 0</span>
+        </div>
+      </div>
+
+      <!-- Main Scrollable Viewport -->
+      <main id="main-scroll"></main>
+    </div>
+  </div>
+
+  <!-- 3D Interactive Patient Profile Modal -->
+  <div id="patient-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div id="patient-modal-content" class="modal-3d-card w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl p-6" style="background: var(--bg-surface); color: var(--text-primary); border: 2px solid var(--accent);"></div>
+  </div>
+
+  <!-- 10-Minute Support Splash Modal -->
+  <div id="support-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="modal-3d-card w-full max-w-lg rounded-2xl p-6 text-center shadow-2xl" style="background: linear-gradient(145deg, #0f172a, #1e293b); color: #ffffff; border: 2px solid #f59e0b;">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-400 flex items-center justify-center">
+        <i data-lucide="coffee" class="w-8 h-8 text-amber-400"></i>
+      </div>
+      <h2 class="text-xl font-extrabold tracking-tight text-amber-300">LOVE THIS SOFTWARE? BUY ME A DRINK!</h2>
+      <p class="text-xs text-slate-300 mt-1">Thank you for using SmartCare ART Register &amp; QA/QI Analytics Suite v2.5</p>
+      <div class="mt-4 space-y-2.5 text-left bg-white/10 rounded-xl p-4 text-sm">
+        <div>
+          <div class="text-[11px] font-bold text-amber-300 uppercase">MTN Mobile Money</div>
+          <div class="font-bold">Name: STEVEN CHILUMBA &nbsp;|&nbsp; Number: <span class="text-sky-300">0961288735</span></div>
+        </div>
+        <div class="border-t border-white/15 pt-2">
+          <div class="text-[11px] font-bold text-emerald-300 uppercase">Zamtel Money</div>
+          <div class="font-bold">Name: STEVEN CHILUMBA &nbsp;|&nbsp; Number: <span class="text-sky-300">0951850123</span></div>
+        </div>
+      </div>
+      <button id="btn-close-support" class="mt-5 w-full py-2.5 px-4 rounded-xl font-bold text-slate-900 bg-amber-400 hover:bg-amber-300 transition shadow-lg">
+        Close &amp; Continue Working
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // 1. THEMES (16 Distinct 3D Themes) & VIEW TYPES (16 Distinct View Types)
+    // =========================================================================
+    const THEMES = [
+      { id: '3d-light', name: '3D Dimensional Light', dark: false, bgApp: '#eef2f9', bgSurface: '#ffffff', bgSurface2: '#f8fafc', sidebar: 'linear-gradient(180deg,#0f172a,#1e293b)', text: '#0f172a', text2: '#475569', accent: '#2563eb', accent2: '#06b6d4', grad1: '#1d4ed8', grad2: '#0ea5e9', marqueeBg: '#0f172a', marqueeText: '#38bdf8' },
+      { id: '3d-emerald', name: '3D Emerald Green', dark: false, bgApp: '#ecfdf5', bgSurface: '#ffffff', bgSurface2: '#f0fdf4', sidebar: 'linear-gradient(180deg,#064e3b,#065f46)', text: '#064e3b', text2: '#047857', accent: '#059669', accent2: '#10b981', grad1: '#059669', grad2: '#14b8a6', marqueeBg: '#022c22', marqueeText: '#34d399' },
+      { id: '3d-dark', name: '3D Obsidian Dark', dark: true, bgApp: '#090d16', bgSurface: '#111827', bgSurface2: '#1f2937', sidebar: 'linear-gradient(180deg,#030712,#111827)', text: '#f8fafc', text2: '#cbd5e1', accent: '#3b82f6', accent2: '#8b5cf6', grad1: '#2563eb', grad2: '#7c3aed', marqueeBg: '#020617', marqueeText: '#60a5fa' },
+      { id: '3d-royal-purple', name: '3D Royal Violet', dark: false, bgApp: '#f5f3ff', bgSurface: '#ffffff', bgSurface2: '#faf5ff', sidebar: 'linear-gradient(180deg,#3b0764,#581c87)', text: '#2e1065', text2: '#6b21a8', accent: '#7c3aed', accent2: '#ec4899', grad1: '#6d28d9', grad2: '#db2777', marqueeBg: '#2e1065', marqueeText: '#e879f9' },
+      { id: '3d-sunset-amber', name: '3D Sunset Coral', dark: false, bgApp: '#fff7ed', bgSurface: '#ffffff', bgSurface2: '#ffedd5', sidebar: 'linear-gradient(180deg,#7c2d12,#9a3412)', text: '#431407', text2: '#9a3412', accent: '#ea580c', accent2: '#f59e0b', grad1: '#ea580c', grad2: '#f59e0b', marqueeBg: '#431407', marqueeText: '#fdba74' },
+      { id: '3d-ocean-teal', name: '3D Ocean Cyan', dark: false, bgApp: '#ecfeff', bgSurface: '#ffffff', bgSurface2: '#cffafe', sidebar: 'linear-gradient(180deg,#164e63,#155e75)', text: '#083344', text2: '#0e7490', accent: '#0891b2', accent2: '#2563eb', grad1: '#0891b2', grad2: '#0284c7', marqueeBg: '#083344', marqueeText: '#22d3ee' },
+      { id: '3d-crimson-rose', name: '3D Crimson Rose', dark: false, bgApp: '#fff1f2', bgSurface: '#ffffff', bgSurface2: '#ffe4e6', sidebar: 'linear-gradient(180deg,#881337,#9f1239)', text: '#4c0519', text2: '#be123c', accent: '#e11d48', accent2: '#f43f5e', grad1: '#be123c', grad2: '#f43f5e', marqueeBg: '#4c0519', marqueeText: '#fda4af' },
+      { id: '3d-cyber-neon', name: '3D Cyber Neon', dark: true, bgApp: '#050814', bgSurface: '#0d1326', bgSurface2: '#161f3d', sidebar: 'linear-gradient(180deg,#020617,#1e1b4b)', text: '#e0f2fe', text2: '#93c5fd', accent: '#00d4ff', accent2: '#ff2a85', grad1: '#0284c7', grad2: '#db2777', marqueeBg: '#020617', marqueeText: '#00f5d4' },
+      { id: '3d-forest-jade', name: '3D Dark Forest Jade', dark: true, bgApp: '#041410', bgSurface: '#0a221c', bgSurface2: '#11332a', sidebar: 'linear-gradient(180deg,#022c22,#064e3b)', text: '#ecfdf5', text2: '#a7f3d0', accent: '#10b981', accent2: '#34d399', grad1: '#059669', grad2: '#0d9488', marqueeBg: '#022c22', marqueeText: '#6ee7b7' },
+      { id: '3d-indigo-slate', name: '3D Professional Slate', dark: false, bgApp: '#f1f5f9', bgSurface: '#ffffff', bgSurface2: '#e2e8f0', sidebar: 'linear-gradient(180deg,#1e293b,#334155)', text: '#0f172a', text2: '#334155', accent: '#4f46e5', accent2: '#0284c7', grad1: '#3730a3', grad2: '#0369a1', marqueeBg: '#1e293b', marqueeText: '#93c5fd' },
+      { id: '3d-gold-onyx', name: '3D Luxury Gold Onyx', dark: true, bgApp: '#0c0a09', bgSurface: '#1c1917', bgSurface2: '#292524', sidebar: 'linear-gradient(180deg,#1c1917,#292524)', text: '#fafaf9', text2: '#d6d3d1', accent: '#f59e0b', accent2: '#eab308', grad1: '#b45309', grad2: '#eab308', marqueeBg: '#0c0a09', marqueeText: '#fcd34d' },
+      { id: '3d-clean-minimal', name: '3D Clean Minimal', dark: false, bgApp: '#fafafa', bgSurface: '#ffffff', bgSurface2: '#f4f4f5', sidebar: 'linear-gradient(180deg,#18181b,#27272a)', text: '#18181b', text2: '#52525b', accent: '#27272a', accent2: '#3f3f46', grad1: '#27272a', grad2: '#52525b', marqueeBg: '#18181b', marqueeText: '#fafafa' },
+      { id: '3d-simple-lines', name: '3D Simple with Lines', dark: false, bgApp: '#f8fafc', bgSurface: '#ffffff', bgSurface2: '#f1f5f9', sidebar: 'linear-gradient(180deg,#0f172a,#1e293b)', text: '#0f172a', text2: '#475569', accent: '#0284c7', accent2: '#0ea5e9', grad1: '#0369a1', grad2: '#0ea5e9', marqueeBg: '#0f172a', marqueeText: '#7dd3fc' },
+      { id: '3d-berry-plum', name: '3D Berry Plum', dark: false, bgApp: '#fdf4ff', bgSurface: '#ffffff', bgSurface2: '#fae8ff', sidebar: 'linear-gradient(180deg,#4a044e,#701a75)', text: '#4a044e', text2: '#86198f', accent: '#c026d3', accent2: '#9333ea', grad1: '#a21caf', grad2: '#7e22ce', marqueeBg: '#4a044e', marqueeText: '#f0abfc' },
+      { id: '3d-cobalt-midnight', name: '3D Midnight Cobalt', dark: true, bgApp: '#070b1e', bgSurface: '#0f1738', bgSurface2: '#17224d', sidebar: 'linear-gradient(180deg,#050817,#0f1738)', text: '#eff6ff', text2: '#bfdbfe', accent: '#38bdf8', accent2: '#6366f1', grad1: '#1d4ed8', grad2: '#06b6d4', marqueeBg: '#050817', marqueeText: '#38bdf8' },
+      { id: '3d-mint-breeze', name: '3D Mint Breeze', dark: false, bgApp: '#f0fdfa', bgSurface: '#ffffff', bgSurface2: '#ccfbf1', sidebar: 'linear-gradient(180deg,#134e4a,#115e59)', text: '#134e4a', text2: '#0f766e', accent: '#0d9488', accent2: '#06b6d4', grad1: '#0f766e', grad2: '#0891b2', marqueeBg: '#134e4a', marqueeText: '#5eead4' }
+    ];
+
+    const VIEW_TYPES = [
+      { id: 'standard', name: 'Standard 3D View', cls: '' },
+      { id: 'emphasized-lines', name: 'Emphasized Lines View', cls: 'view-emphasized-lines' },
+      { id: 'compact', name: 'Compact Clinical View', cls: 'view-compact' },
+      { id: 'spacious', name: 'Spacious Executive View', cls: 'view-spacious' },
+      { id: 'glass', name: '3D Glassmorphism View', cls: 'view-glass' },
+      { id: 'flat', name: 'Flat High-Speed View', cls: 'view-flat' },
+      { id: 'rounded', name: 'Soft Rounded 3D View', cls: 'view-rounded' },
+      { id: 'sharp', name: 'Sharp Grid View', cls: 'view-sharp' },
+      { id: 'neobrutal', name: 'Neo-Brutalist Contrast View', cls: 'view-neobrutal' },
+      { id: 'dense-table', name: 'Dense Line-List View', cls: 'view-dense-table' },
+      { id: 'focus-cards', name: 'Wide Focus Cards View', cls: 'view-focus-cards' },
+      { id: 'audit-mode', name: 'Audit & Reconciliation View', cls: 'view-emphasized-lines view-dense-table' },
+      { id: 'presentation', name: 'Presentation / Projector View', cls: 'view-spacious view-rounded' },
+      { id: 'clinical-ward', name: 'Clinical Ward Triage View', cls: 'view-compact view-emphasized-lines' },
+      { id: 'high-contrast', name: 'High-Contrast Accessibility View', cls: 'view-neobrutal' },
+      { id: 'minimal-clean', name: 'Minimalist Clean View', cls: 'view-flat view-sharp' }
+    ];
+
+    const FONT_FAMILIES = [
+      { id: "'Inter', system-ui, sans-serif", name: 'Inter (Default)' },
+      { id: "'Poppins', system-ui, sans-serif", name: 'Poppins' },
+      { id: "'Roboto', system-ui, sans-serif", name: 'Roboto' },
+      { id: "'Montserrat', system-ui, sans-serif", name: 'Montserrat' },
+      { id: "'JetBrains Mono', monospace", name: 'JetBrains Mono' },
+      { id: "Georgia, serif", name: 'Georgia Serif' }
+    ];
+
+    const NAV_ITEMS = [
+      { id: 'upload', label: 'Data Upload & Ingestion', icon: 'upload-cloud' },
+      { id: 'overview', label: 'Dashboard Over-View', icon: 'layout-dashboard' },
+      { id: 'cohorts', label: 'TX CURR & Cohorts', icon: 'users' },
+      { id: 'pbfw', label: 'Pregnant & Breastfeeding', icon: 'baby' },
+      { id: 'new-clients', label: 'New Clients on Care', icon: 'user-plus' },
+      { id: 'buchi-sda', label: 'Buchi SDA Facility', icon: 'building-2', buchiOnly: true },
+      { id: 'attention', label: 'Attention Clients', icon: 'alert-triangle', attention: true },
+      { id: 'reminders', label: 'Reminders 7-3-1-0', icon: 'bell-ring' },
+      { id: 'hvl-active', label: 'High VL (Active TX_CURR)', icon: 'activity', attention: true },
+      { id: 'hvl-inactive', label: 'High VL (Not Active)', icon: 'shield-alert', attention: true },
+      { id: 'paediatrics', label: 'Paediatrics (<15 Yrs)', icon: 'heart-handshake' },
+      { id: 'adolescents', label: 'Adolescents (15–24 Yrs)', icon: 'graduation-cap' },
+      { id: 'ahf', label: 'AHF Benchmarks', icon: 'award' },
+      { id: 'tpt', label: 'TPT Cascade', icon: 'shield-check' },
+      { id: 'cacx', label: 'Cervical Cancer Cascade', icon: 'stethoscope' },
+      { id: 'linelist', label: 'Interactive Line List', icon: 'table' },
+      { id: 'visuals', label: 'Data Visualization', icon: 'bar-chart-3' },
+      { id: 'comparisons', label: 'Data Comparisons & Audit', icon: 'git-compare' },
+      { id: 'ai-advisor', label: 'AI Clinical Advisor', icon: 'bot' },
+      { id: 'settings', label: 'Settings & Customization', icon: 'sliders' }
+    ];
+
+    const ALL_LINE_COLUMNS = [
+      { key: 'firstName', label: 'First Name', defaultOn: true },
+      { key: 'surname', label: 'Last Name', defaultOn: true },
+      { key: 'nupn', label: 'NUPN', defaultOn: true },
+      { key: 'artNo', label: 'ART Number', defaultOn: true },
+      { key: 'sexAge', label: 'Sex & Age', defaultOn: true },
+      { key: 'mobile', label: 'Phone Number', defaultOn: true },
+      { key: 'address', label: 'Address', defaultOn: true },
+      { key: 'facilityCat', label: 'Facility Category', defaultOn: true },
+      { key: 'subPop', label: 'Sub-Population', defaultOn: true },
+      { key: 'artStartDateStr', label: 'ART Start Date', defaultOn: true },
+      { key: 'latestReviewDateStr', label: 'Latest Review Date', defaultOn: true },
+      { key: 'lastDispDateStr', label: 'Last Dispensation Date', defaultOn: true },
+      { key: 'lastQty', label: 'Last Prescription Qty', defaultOn: true },
+      { key: 'mmdStatus', label: 'Multi Month Dispensation', defaultOn: true },
+      { key: 'nextVisitDateStr', label: 'Next Visit Date', defaultOn: true },
+      { key: 'vlStacked', label: 'VL Results & Date', defaultOn: true },
+      { key: 'nextVlDateStr', label: 'Next Viral Load Date', defaultOn: true },
+      { key: 'actionPlan', label: 'STATUS / ACTION PLAN', defaultOn: true }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      themeId: '3d-light',
+      viewTypeId: 'standard',
+      fontFamily: "'Inter', system-ui, sans-serif",
+      fontSize: 14,
+      fontStyle: 'normal',
+      blinkingAlerts: true,
+      alertStyle: 'ribbon', // 'dot' | 'ribbon'
+      headerGradStart: '#1d4ed8',
+      headerGradEnd: '#0ea5e9',
+      customHeaderColors: false,
+      tableHeadStart: '#1d4ed8',
+      tableHeadEnd: '#0ea5e9',
+      customTableHeadColors: false,
+      marqueeBg: '#0f172a',
+      marqueeText: '#38bdf8',
+      marqueeSpeed: 34,
+      customMarqueeColors: false,
+      vizMode: '3d',
+      attendedMode: 'exact', // 'exact' | 'period'
+      separateBaselineHvl: true,
+      timeframeFilter: 'all', // 'all' | 'gt1y' | 'lt1y'
+      visibleCols: ALL_LINE_COLUMNS.reduce((acc, c) => { acc[c.key] = c.defaultOn; return acc; }, {}),
+      ollamaEndpoint: 'https://api.openai.com/v1/chat/completions',
+      aiModel: 'llama3.1'
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      activeNav: 'upload',
+      sidebarCollapsed: false,
+      settings: loadSettings(),
+      metadata: {
+        facility: 'Awaiting Dataset Upload',
+        district: '—',
+        province: '—',
+        period: '—',
+        periodStart: null,
+        periodEnd: null,
+        reportDate: null,
+        reportDateStr: '—',
+        isBuchiMain: false
+      },
+      artClients: [],
+      qaqiClients: [],
+      disaRecords: [],
+      artByNupn: new Map(),
+      qaqiByNupn: new Map(),
+      activeDrawer: null, // { key, title, clients, accent }
+      drawerFilters: {
+        search: '',
+        subPop: 'all',
+        facility: 'all',
+        vlStatus: 'all',
+        vlType: 'all',
+        timeframe: 'all',
+        mmd: 'all',
+        dispDate: '', // YYYY-MM-DD from calendar picker
+        page: 1
+      },
+      txNewExpanded: false,
+      lineListFullscreen: false,
+      focusCategoryOnly: false,
+      chartInstance: null,
+      compChartInstance: null,
+      vizCategory: 'overview',
+      vizChartType: 'bar',
+      compParam: 'ALL',
+      compDiscType: 'all',
+      compSearch: '',
+      aiMessages: []
+    };
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem('smartcare_suite_v25_settings');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return Object.assign({}, DEFAULT_SETTINGS, parsed, {
+            visibleCols: Object.assign({}, DEFAULT_SETTINGS.visibleCols, parsed.visibleCols || {})
+          });
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem('smartcare_suite_v25_settings', JSON.stringify(state.settings));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. UTILITIES: DATES, NUMBERS, CONTRAST, FORMATTERS
+    // =========================================================================
+    function fmtNum(n) {
+      if (n === null || n === undefined || isNaN(n)) return '0';
+      return Number(n).toLocaleString('en-US');
+    }
+
+    function parseAnyDate(val) {
+      if (!val && val !== 0) return null;
+      if (val instanceof Date && !isNaN(val.getTime())) return val;
+      if (typeof val === 'number' && val > 20000 && val < 80000) {
+        // Excel serial date
+        const utc = new Date(Math.round((val - 25569) * 86400 * 1000));
+        return isNaN(utc.getTime()) ? null : utc;
+      }
+      const s = String(val).trim();
+      if (!s) return null;
+      // DD/MM/YYYY or DD-MM-YYYY
+      let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (m) {
+        const p1 = parseInt(m[1], 10);
+        const p2 = parseInt(m[2], 10);
+        const y = parseInt(m[3], 10);
+        // Handle MM/DD/YYYY HH:MM:SS if p2 > 12
+        if (p2 > 12 && p1 <= 12) return new Date(y, p1 - 1, p2);
+        return new Date(y, p2 - 1, p1);
+      }
+      // YYYY-MM-DD
+      m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (m) {
+        return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+      }
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function fmtDate(d) {
+      if (!d || isNaN(d.getTime())) return '—';
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function toIsoDate(d) {
+      if (!d || isNaN(d.getTime())) return '';
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function addMonths(d, months) {
+      if (!d || isNaN(d.getTime())) return null;
+      const copy = new Date(d.getTime());
+      copy.setMonth(copy.getMonth() + months);
+      return copy;
+    }
+
+    function daysBetween(d1, d2) {
+      if (!d1 || !d2) return null;
+      const a = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate());
+      const b = new Date(d2.getFullYear(), d2.getMonth(), d2.getDate());
+      return Math.round((b - a) / 86400000);
+    }
+
+    function sameDay(d1, d2) {
+      if (!d1 || !d2) return false;
+      return d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
+    }
+
+    function getContrastColor(hex) {
+      if (!hex || !hex.startsWith('#')) return '#ffffff';
+      const clean = hex.replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const r = parseInt(full.substring(0, 2), 16);
+      const g = parseInt(full.substring(2, 4), 16);
+      const b = parseInt(full.substring(4, 6), 16);
+      const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+      return yiq >= 145 ? '#0f172a' : '#ffffff';
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white border-sky-400',
+        success: 'bg-emerald-700 text-white border-emerald-300',
+        warn: 'bg-amber-600 text-white border-amber-300',
+        error: 'bg-rose-700 text-white border-rose-300'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3200);
+    }
+
+    // =========================================================================
+    // 4. APPLY THEME, VIEW TYPE, TYPOGRAPHY & DYNAMIC CONTRAST
+    // =========================================================================
+    function applyThemeAndSettings() {
+      const s = state.settings;
+      const t = THEMES.find(x => x.id === s.themeId) || THEMES[0];
+      const root = document.documentElement;
+
+      root.style.setProperty('--bg-app', t.bgApp);
+      root.style.setProperty('--bg-surface', t.bgSurface);
+      root.style.setProperty('--bg-surface-2', t.bgSurface2);
+      root.style.setProperty('--bg-sidebar', t.dark ? t.sidebar : `linear-gradient(180deg, ${t.bgSurface} 0%, ${t.bgSurface2} 100%)`);
+      root.style.setProperty('--text-sidebar', t.dark ? '#f8fafc' : t.text);
+      root.style.setProperty('--sidebar-border', t.dark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)');
+      root.style.setProperty('--sidebar-hover', t.dark ? 'rgba(255,255,255,0.12)' : `${t.accent}18`);
+      root.style.setProperty('--sidebar-chip', t.dark ? 'rgba(255,255,255,0.12)' : `${t.accent}1a`);
+      root.style.setProperty('--text-primary', t.text);
+      root.style.setProperty('--text-secondary', t.text2);
+      root.style.setProperty('--accent', t.accent);
+      root.style.setProperty('--accent-2', t.accent2);
+      root.style.setProperty('--accent-glow', t.accent + '44');
+      root.style.setProperty('--border-color', t.dark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.12)');
+      root.style.setProperty('--card-shadow', t.dark
+        ? '0 14px 28px -8px rgba(0,0,0,0.6), 0 4px 0 0 rgba(255,255,255,0.06)'
+        : '0 12px 24px -8px rgba(15,23,42,0.13), 0 4px 0 0 rgba(15,23,42,0.07)');
+      root.style.setProperty('--card-shadow-hover', `0 20px 34px -10px ${t.accent}55, 0 6px 0 0 ${t.accent}`);
+
+      const gStart = s.customHeaderColors ? s.headerGradStart : t.grad1;
+      const gEnd = s.customHeaderColors ? s.headerGradEnd : t.grad2;
+      root.style.setProperty('--header-grad-start', gStart);
+      root.style.setProperty('--header-grad-end', gEnd);
+
+      const thStart = s.customTableHeadColors ? s.tableHeadStart : t.grad1;
+      const thEnd = s.customTableHeadColors ? s.tableHeadEnd : t.grad2;
+      root.style.setProperty('--table-head-start', thStart);
+      root.style.setProperty('--table-head-end', thEnd);
+      root.style.setProperty('--table-head-text', getContrastColor(thStart));
+
+      const mBg = s.customMarqueeColors ? s.marqueeBg : t.marqueeBg;
+      const mText = s.customMarqueeColors ? s.marqueeText : t.marqueeText;
+      root.style.setProperty('--marquee-bg', mBg);
+      root.style.setProperty('--marquee-text', mText);
+      root.style.setProperty('--marquee-speed', `${s.marqueeSpeed || 34}s`);
+
+      root.style.setProperty('--app-font', s.fontFamily);
+      root.style.setProperty('--app-font-size', `${s.fontSize}px`);
+      document.body.style.fontStyle = s.fontStyle || 'normal';
+
+      // View type classes
+      document.body.className = t.dark ? 'dark-mode' : '';
+      const v = VIEW_TYPES.find(x => x.id === s.viewTypeId) || VIEW_TYPES[0];
+      if (v.cls) {
+        v.cls.split(/\s+/).forEach(c => { if (c) document.body.classList.add(c); });
+      }
+
+      // Sync header theme dropdown
+      const hSel = document.getElementById('header-theme-select');
+      if (hSel) hSel.value = s.themeId;
+
+      saveSettings();
+    }
+
+    // =========================================================================
+    // 5. EXCEL / CSV PARSING ENGINE (ART REGISTER, QA/QI, DISA)
+    // =========================================================================
+    function extractMetadataFromRows(rows) {
+      const scanLimit = Math.min(15, rows.length);
+      let facility = '', district = '', province = '', period = '', reportDateStr = '';
+
+      for (let r = 0; r < scanLimit; r++) {
+        const row = rows[r] || [];
+        for (let c = 0; c < Math.min(12, row.length); c++) {
+          const cell = String(row[c] ?? '').trim();
+          const low = cell.toLowerCase();
+          const next = String(row[c + 1] ?? '').trim();
+          if ((low === 'facility:' || low === 'facility') && next) facility = next;
+          if ((low === 'district:' || low === 'district') && next) district = next;
+          if ((low === 'province:' || low === 'province') && next) province = next;
+          if ((low === 'period:' || low === 'reporting period:' || low === 'period') && next) period = next;
+          if ((low === 'date:' || low === 'report date:' || low === 'reporting date:') && next) reportDateStr = next;
+        }
+      }
+
+      if (facility) state.metadata.facility = facility;
+      if (district) state.metadata.district = district;
+      if (province) state.metadata.province = province;
+      if (period) {
+        state.metadata.period = period;
+        const parts = period.split(/\s+to\s+/i);
+        if (parts.length === 2) {
+          state.metadata.periodStart = parseAnyDate(parts[0]);
+          state.metadata.periodEnd = parseAnyDate(parts[1]);
+        }
+      }
+      if (reportDateStr) {
+        const d = parseAnyDate(reportDateStr);
+        if (d) {
+          state.metadata.reportDate = d;
+          state.metadata.reportDateStr = fmtDate(d);
+        }
+      }
+      state.metadata.isBuchiMain = state.metadata.facility.toLowerCase().includes('buchi main urban health centre');
+      updateFacilityBar();
+    }
+
+    function updateFacilityBar() {
+      document.getElementById('meta-facility').textContent = state.metadata.facility;
+      document.getElementById('meta-district').textContent = state.metadata.district;
+      document.getElementById('meta-province').textContent = state.metadata.province;
+      document.getElementById('meta-period').textContent = state.metadata.period;
+      document.getElementById('meta-report-date').textContent = state.metadata.reportDateStr;
+      document.getElementById('meta-counts-badge').textContent = `ART: ${fmtNum(state.artClients.length)} | QA/QI: ${fmtNum(state.qaqiClients.length)} | DISA: ${fmtNum(state.disaRecords.length)}`;
+      const bBadge = document.getElementById('meta-buchi-badge');
+      if (state.metadata.isBuchiMain) bBadge.classList.remove('hidden');
+      else bBadge.classList.add('hidden');
+    }
+
+    function findHeaderRowIndex(rows, requiredKeywords) {
+      for (let r = 0; r < Math.min(20, rows.length); r++) {
+        const rowStr = (rows[r] || []).map(x => String(x ?? '').trim().toLowerCase());
+        const matches = requiredKeywords.filter(kw => rowStr.some(cell => cell === kw || cell.includes(kw)));
+        if (matches.length >= 2) return r;
+      }
+      return -1;
+    }
+
+    function parseArtRegisterRows(rows) {
+      extractMetadataFromRows(rows);
+      const hIdx = findHeaderRowIndex(rows, ['nupn', 'art no', 'is on txcurr', 'art start date']);
+      if (hIdx === -1) throw new Error('Could not locate ART Register header row (NUPN / ART No / Is on TxCURR).');
+      const headers = rows[hIdx].map(h => String(h ?? '').trim());
+      const col = (name) => {
+        const low = name.toLowerCase();
+        return headers.findIndex(h => h.toLowerCase() === low || h.toLowerCase().includes(low));
+      };
+
+      const idx = {
+        nupn: col('NUPN'),
+        artNo: col('ART No'),
+        dob: col('Date of Birth'),
+        age: col('Age'),
+        firstName: col('First Name'),
+        surname: col('Surname'),
+        sex: col('Sex'),
+        mobile: col('Mobile'),
+        address: col('Address'),
+        dateTestedPos: col('Date Tested Positive'),
+        artStart: col('ART Start Date'),
+        durationMo: col('Treatment Duration'),
+        pregnant: col('Pregnant'),
+        breastfeeding: col('BreastFeeding'),
+        cacxDue: col('Date Due for Cancer Screening'),
+        tptRegime: col('TPT Initial'),
+        tptStart: col('TPT Initial Prophlaxis Start Date') !== -1 ? col('TPT Initial Prophlaxis Start Date') : col('TPT Initial Prophylaxis Start Date'),
+        tptComp: col('TPT Prophylaxis Completion Date'),
+        tptEligible: col('Eligible for TPT'),
+        ctxStart: col('CTX Start Date'),
+        startRegimen: col('Starting Regimen'),
+        startRegimenDate: col('Date of Starting Regimen'),
+        curRegimen: col('Current Regimen'),
+        curRegimenDate: col('Current Regimen Start Date'),
+        dispDate: col('Date of Current ARV Dispensation'),
+        dispQty: col('Most Recent ARV Dispensing Quantity'),
+        txCurr: col('Is on TxCURR'),
+        nextVisit: col('Next Pharmacy Visit'),
+        daysLate: col('Days Late'),
+        mmd: col('MultiMonth Dispensation'),
+        vlResult: col('Most Recent Viral Load Result'),
+        vlDate: col('Most Recent Viral Load Date'),
+        nextVlDate: col('Next Viral Load Date'),
+        status: col('Patient Status'),
+        eventDate: col('Event Date'),
+        eventDetails: col('Event Details')
+      };
+
+      const refDate = state.metadata.reportDate || new Date();
+      const clients = [];
+      const byNupn = new Map();
+
+      for (let r = hIdx + 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || !row.some(v => v !== null && v !== undefined && String(v).trim() !== '')) continue;
+        const get = (i) => (i >= 0 && row[i] !== undefined && row[i] !== null) ? String(row[i]).trim() : '';
+
+        const nupn = get(idx.nupn);
+        const artNo = get(idx.artNo);
+        const firstName = get(idx.firstName);
+        const surname = get(idx.surname);
+        if (!nupn && !artNo && !firstName) continue;
+
+        const ageNum = parseInt(get(idx.age), 10);
+        const sex = get(idx.sex).toUpperCase();
+        const age = isNaN(ageNum) ? null : ageNum;
+        const sexAge = `${sex || '?'}/${age !== null ? age : '?'}`;
+
+        const mobileRaw = get(idx.mobile).replace(/^"|"$/g, '');
+        const mobile = mobileRaw;
+        const address = get(idx.address);
+
+        const artStartDate = parseAnyDate(idx.artStart >= 0 ? row[idx.artStart] : null);
+        const curRegimenDate = parseAnyDate(idx.curRegimenDate >= 0 ? row[idx.curRegimenDate] : null);
+        const dispDate = parseAnyDate(idx.dispDate >= 0 ? row[idx.dispDate] : null);
+        const nextVisitDate = parseAnyDate(idx.nextVisit >= 0 ? row[idx.nextVisit] : null);
+        const vlDate = parseAnyDate(idx.vlDate >= 0 ? row[idx.vlDate] : null);
+        const tptStartDate = parseAnyDate(idx.tptStart >= 0 ? row[idx.tptStart] : null);
+        const tptCompDate = parseAnyDate(idx.tptComp >= 0 ? row[idx.tptComp] : null);
+        const cacxDueDate = parseAnyDate(idx.cacxDue >= 0 ? row[idx.cacxDue] : null);
+
+        const isPregnant = get(idx.pregnant).toLowerCase() === 'yes';
+        const isBreastfeeding = get(idx.breastfeeding).toLowerCase() === 'yes';
+        const isPbfw = isPregnant || isBreastfeeding;
+
+        const txCurrRaw = get(idx.txCurr).toUpperCase();
+        const isTxCurr = txCurrRaw === 'YES';
+
+        const daysLateRaw = parseInt(get(idx.daysLate), 10);
+        const daysLate = isNaN(daysLateRaw) ? (nextVisitDate ? Math.max(0, daysBetween(nextVisitDate, refDate) || 0) : 0) : daysLateRaw;
+
+        const vlRaw = get(idx.vlResult);
+        const vlNum = vlRaw !== '' ? parseFloat(vlRaw.replace(/[^0-9.]/g, '')) : null;
+        const hasVl = vlNum !== null && !isNaN(vlNum);
+        const isHighVl = hasVl && vlNum >= 1000;
+        const isElevatedVl = hasVl && vlNum >= 400 && vlNum < 1000;
+        const isSuppressedVl = hasVl && vlNum < 1000;
+
+        // Clinical Rule 6: Next Viral Load Date
+        // Default: +1 year after Most Recent VL Date; Exception: +3 months for PBFW!
+        // For new clients <=6m without VL: +6 months after ART Start Date
+        let calcNextVlDate = null;
+        if (vlDate) {
+          calcNextVlDate = addMonths(vlDate, isPbfw ? 3 : 12);
+        } else if (artStartDate) {
+          calcNextVlDate = addMonths(artStartDate, 6);
+        }
+
+        const rawStatus = get(idx.status).toUpperCase();
+        const mmdRaw = get(idx.mmd).toUpperCase();
+        const is6Mmd = mmdRaw === '6 MMD';
+
+        // Conditional Buchi SDA 2C / 2D logic
+        let facilityCat = state.metadata.facility || 'Main Facility';
+        if (state.metadata.isBuchiMain) {
+          const midSeg = (artNo.split('-')[1] || '').toUpperCase();
+          facilityCat = (midSeg.endsWith('2C') || midSeg.endsWith('2D')) ? 'BUCHI SDA' : 'BUCHI MAIN FACILITY';
+        }
+
+        // Sub-population label
+        const subPops = [];
+        if (isPregnant) subPops.push('Pregnant');
+        if (isBreastfeeding) subPops.push('BreastFeeding');
+        if (age !== null && age < 15) subPops.push('Paediatric');
+        else if (age !== null && age >= 15 && age <= 24) subPops.push('Adolescent');
+        if (subPops.length === 0) subPops.push('Adult');
+
+        // Derived cohorts
+        const noDispensation = !dispDate && !!curRegimenDate;
+        const isDropped = !isTxCurr;
+        const isTxMl = !isTxCurr && daysLate > 28;
+        const isIit = !isTxCurr && daysLate >= 28 && !rawStatus.includes('TRANSFERRED');
+        const isLtfu = !isTxCurr && daysLate >= 90;
+        const isRtt = rawStatus === 'REACTIVATED';
+        const isTransOut = rawStatus.includes('TRANSFERRED OUT');
+        const isTransIn = get(idx.eventDetails).toLowerCase().includes('transfer in') || rawStatus.includes('TRANSFER IN');
+
+        const monthsOnArt = artStartDate ? (daysBetween(artStartDate, refDate) / 30.4375) : null;
+        const isNew6m = monthsOnArt !== null && monthsOnArt >= 0 && monthsOnArt <= 6;
+        const daysOnArt = artStartDate ? daysBetween(artStartDate, refDate) : null;
+        const isRetained = !!(dispDate && artStartDate && !sameDay(dispDate, artStartDate) && dispDate > artStartDate);
+
+        // Baseline vs Routine VL (VL date within 30 days of ART start)
+        const isBaselineVl = hasVl && vlDate && artStartDate && Math.abs(daysBetween(artStartDate, vlDate)) <= 30;
+        const isBaselineHvl = isHighVl && isBaselineVl;
+
+        // VL Timeframe >1yr vs <1yr from refDate
+        const vlDaysAgo = vlDate ? daysBetween(vlDate, refDate) : null;
+        const dueForVl = calcNextVlDate ? calcNextVlDate <= refDate : false;
+
+        // Reminders 7-3-1-0
+        const daysToNextVisit = nextVisitDate ? daysBetween(refDate, nextVisitDate) : null;
+
+        // TPT Cascade
+        const tptEligible = get(idx.tptEligible).toLowerCase() === 'yes';
+        const tptNextDue = tptCompDate ? addMonths(tptCompDate, 36) : (tptStartDate ? addMonths(tptStartDate, 36) : null);
+        const tptDaysToDue = tptNextDue ? daysBetween(refDate, tptNextDue) : null;
+        const tptDueSoon = tptDaysToDue !== null && tptDaysToDue <= 30;
+
+        // CaCx Cascade (non-pregnant women >=25)
+        const cacxEligible = sex === 'F' && !isPregnant && age !== null && age >= 25;
+        const cacxDue = cacxEligible && (!cacxDueDate || cacxDueDate <= refDate);
+
+        // Missing contact
+        const missingPhone = !mobile || /^0+$/.test(mobile.replace(/[^0-9]/g, ''));
+        const missingAddress = !address;
+
+        // Clinical Alerts / Action Plan
+        const alerts = [];
+        if (isHighVl) alerts.push(`High VL (${fmtNum(vlNum)} cp/mL) — Urgent EAC & Repeat VL`);
+        else if (isElevatedVl) alerts.push(`Elevated VL (${fmtNum(vlNum)} cp/mL) — Close Monitoring`);
+        if (dueForVl) alerts.push(`Due for Viral Load (Due: ${fmtDate(calcNextVlDate)})`);
+        if (isDropped) alerts.push(noDispensation ? 'Dropped: No ARV Dispensation' : `Dropped / Inactive (${daysLate}d late)`);
+        else if (daysLate > 0) alerts.push(`Missed Visit (${daysLate}d late)`);
+        if (tptDueSoon) alerts.push('TPT Due / Approaching 3-Yr Cycle');
+        if (cacxDue) alerts.push('Due for Cervical Cancer Screening');
+        if (missingPhone || missingAddress) alerts.push('Incomplete Locator (Phone/Address)');
+
+        const latestReviewDate = dispDate || curRegimenDate;
+
+        const client = {
+          id: r,
+          nupn,
+          artNo,
+          firstName,
+          surname,
+          fullName: `${firstName} ${surname}`.trim(),
+          age,
+          sex,
+          sexAge,
+          mobile,
+          address,
+          facilityCat,
+          subPop: subPops.join(', '),
+          isPregnant,
+          isBreastfeeding,
+          isPbfw,
+          isPaed: age !== null && age < 15,
+          isCriticalPaed: age !== null && age <= 5,
+          isAdolescent: age !== null && age >= 15 && age <= 24,
+          artStartDate,
+          artStartDateStr: fmtDate(artStartDate),
+          startRegimen: get(idx.startRegimen) || '—',
+          curRegimen: get(idx.curRegimen) || '—',
+          latestReviewDate,
+          latestReviewDateStr: fmtDate(latestReviewDate),
+          lastDispDate: dispDate,
+          lastDispDateStr: fmtDate(dispDate),
+          lastDispIso: toIsoDate(dispDate),
+          lastQty: get(idx.dispQty) || '—',
+          mmdRaw,
+          mmdStatus: is6Mmd ? 'Yes (6 MMD)' : (mmdRaw || 'No'),
+          is6Mmd,
+          nextVisitDate,
+          nextVisitDateStr: fmtDate(nextVisitDate),
+          daysLate,
+          daysToNextVisit,
+          isTxCurr,
+          isDropped,
+          noDispensation,
+          isTxMl,
+          isIit,
+          isLtfu,
+          isRtt,
+          isTransOut,
+          isTransIn,
+          rawStatus,
+          vlNum,
+          vlRaw: vlRaw || '—',
+          hasVl,
+          isHighVl,
+          isElevatedVl,
+          isSuppressedVl,
+          isBaselineVl,
+          isBaselineHvl,
+          vlDate,
+          vlDateStr: fmtDate(vlDate),
+          vlDaysAgo,
+          calcNextVlDate,
+          nextVlDateStr: fmtDate(calcNextVlDate),
+          dueForVl,
+          isNew6m,
+          daysOnArt,
+          monthsOnArt,
+          isRetained,
+          tptEligible,
+          tptStartDate,
+          tptCompDate,
+          tptDueSoon,
+          cacxEligible,
+          cacxDue,
+          missingPhone,
+          missingAddress,
+          alerts,
+          actionPlan: alerts.length ? alerts[0] : (isTxCurr ? 'Active & Stable' : 'Review Status')
+        };
+
+        clients.push(client);
+        if (nupn) byNupn.set(nupn, client);
+      }
+
+      state.artClients = clients;
+      state.artByNupn = byNupn;
+    }
+
+    function parseQaqiRows(rows) {
+      extractMetadataFromRows(rows);
+      const hIdx = findHeaderRowIndex(rows, ['nupn', 'tx_curr', 'full name']);
+      if (hIdx === -1) throw new Error('Could not locate QA/QI header row (NUPN / TX_CURR).');
+      const headers = rows[hIdx].map(h => String(h ?? '').trim());
+      const col = (name) => headers.findIndex(h => h.toUpperCase() === name.toUpperCase());
+
+      const idx = {
+        nupn: col('NUPN'),
+        artNo: col('ART#/SM#'),
+        fullName: col('FULL NAME'),
+        age: col('AGE'),
+        sex: col('SEX'),
+        txNew: col('TX_NEW'),
+        txCurr: col('TX_CURR'),
+        txRtt: col('TX_RTT'),
+        txMl: col('TX_ML'),
+        pmtctArt: col('PMTCT_ART'),
+        tbArtNum: col('TB_ART_NUMERATOR'),
+        tbArtDen: col('TB_ART_DENOMINATOR'),
+        pvlsElig: col('TX_PVLS_ELIGIBLE'),
+        pvlsNum: col('TX_PVLS_NUMERATOR'),
+        pvlsDen: col('TX_PVLS_DENOMINATOR'),
+        dead: col('DEAD'),
+        transIn: col('TRANS_IN'),
+        transOut: col('TRANS_OUT'),
+        refused: col('REFUSED'),
+        inactive: col('INACTIVE'),
+        ltfu: col('LTFU'),
+        cxcaScrn: col('CXCA_SCRN')
+      };
+
+      const yes = (row, i) => i >= 0 && String(row[i] ?? '').trim().toUpperCase() === 'YES';
+      const list = [];
+      const byNupn = new Map();
+
+      for (let r = hIdx + 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || !row.some(v => v !== null && v !== undefined && String(v).trim() !== '')) continue;
+        const nupn = idx.nupn >= 0 ? String(row[idx.nupn] ?? '').trim() : '';
+        const artNo = idx.artNo >= 0 ? String(row[idx.artNo] ?? '').trim() : '';
+        const fullName = idx.fullName >= 0 ? String(row[idx.fullName] ?? '').trim() : '';
+        if (!nupn && !fullName) continue;
+
+        const age = idx.age >= 0 ? parseInt(row[idx.age], 10) : null;
+        const sex = idx.sex >= 0 ? String(row[idx.sex] ?? '').trim().toUpperCase() : '';
+
+        const rec = {
+          nupn,
+          artNo,
+          fullName,
+          age: isNaN(age) ? null : age,
+          sex,
+          txNew: yes(row, idx.txNew),
+          txCurr: yes(row, idx.txCurr),
+          txRtt: yes(row, idx.txRtt),
+          txMl: yes(row, idx.txMl),
+          pmtctArt: yes(row, idx.pmtctArt),
+          tbArtNum: yes(row, idx.tbArtNum),
+          tbArtDen: yes(row, idx.tbArtDen),
+          pvlsElig: yes(row, idx.pvlsElig),
+          pvlsNum: yes(row, idx.pvlsNum),
+          pvlsDen: yes(row, idx.pvlsDen),
+          dead: yes(row, idx.dead),
+          transIn: yes(row, idx.transIn),
+          transOut: yes(row, idx.transOut),
+          refused: yes(row, idx.refused),
+          inactive: yes(row, idx.inactive),
+          ltfu: yes(row, idx.ltfu),
+          cxcaScrn: yes(row, idx.cxcaScrn)
+        };
+        list.push(rec);
+        if (nupn) byNupn.set(nupn, rec);
+      }
+      state.qaqiClients = list;
+      state.qaqiByNupn = byNupn;
+    }
+
+    function parseDisaRows(rows) {
+      const hIdx = findHeaderRowIndex(rows, ['nupn', 'viral load']);
+      const start = hIdx >= 0 ? hIdx + 1 : 1;
+      const headers = (rows[Math.max(0, hIdx)] || []).map(h => String(h ?? '').trim().toLowerCase());
+      const nupnCol = headers.findIndex(h => h.includes('nupn') || h.includes('art'));
+      const resCol = headers.findIndex(h => h.includes('result') || h.includes('vl'));
+      const recs = [];
+      for (let r = start; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || !row.some(Boolean)) continue;
+        const nupn = nupnCol >= 0 ? String(row[nupnCol] ?? '').trim() : String(row[0] ?? '').trim();
+        const res = resCol >= 0 ? String(row[resCol] ?? '').trim() : String(row[1] ?? '').trim();
+        recs.push({ nupn, result: res, raw: row });
+      }
+      state.disaRecords = recs;
+    }
+
+    async function handleFileUpload(file, type, progressEl, barEl, pctEl) {
+      if (!file) return;
+      progressEl.classList.remove('hidden');
+      const setProg = (p, label) => {
+        barEl.style.width = `${p}%`;
+        pctEl.textContent = `${p}% — ${label}`;
+      };
+      setProg(15, `Reading ${file.name}...`);
+
+      const buf = await file.arrayBuffer();
+      setProg(45, 'Decoding spreadsheet...');
+      await new Promise(r => setTimeout(r, 40));
+
+      const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+      const sheetName = wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+      setProg(75, 'Indexing clinical cohorts...');
+      await new Promise(r => setTimeout(r, 40));
+
+      if (type === 'art') parseArtRegisterRows(rows);
+      else if (type === 'qaqi') parseQaqiRows(rows);
+      else if (type === 'disa') parseDisaRows(rows);
+
+      setProg(100, 'Complete!');
+      updateFacilityBar();
+      renderSidebarNav();
+      showToast(`${file.name} loaded (${type.toUpperCase()})`, 'success');
+    }
+
+    // =========================================================================
+    // 6. ANALYTICS & BENCHMARK COMPUTATION
+    // =========================================================================
+    function computeMetrics() {
+      const art = state.artClients;
+      const qaqi = state.qaqiClients;
+      const refDate = state.metadata.reportDate || new Date();
+
+      const artTxCurr = art.filter(c => c.isTxCurr);
+      const artInactive = art.filter(c => c.isDropped);
+      const artRtt = art.filter(c => c.isRtt);
+      const artTxMl = art.filter(c => c.isTxMl);
+      const artIit = art.filter(c => c.isIit);
+      const artLtfu = art.filter(c => c.isLtfu);
+      const artTransIn = art.filter(c => c.isTransIn);
+      const artTransOut = art.filter(c => c.isTransOut);
+      const artTracking = art.filter(c => c.daysLate > 0 && c.isTxCurr);
+
+      // Clients Attended To (Exact Reporting Date vs Reporting Period)
+      const attendedExact = art.filter(c => sameDay(c.lastDispDate, refDate) || sameDay(c.latestReviewDate, refDate));
+      const attendedPeriod = art.filter(c => {
+        if (!c.lastDispDate) return false;
+        if (state.metadata.periodStart && state.metadata.periodEnd) {
+          return c.lastDispDate >= state.metadata.periodStart && c.lastDispDate <= state.metadata.periodEnd;
+        }
+        return true;
+      });
+
+      // Bled for VL, No Results (has next/vl order or due without result, or DISA pending)
+      const bledNoResults = art.filter(c => c.isTxCurr && !c.hasVl && c.monthsOnArt !== null && c.monthsOnArt >= 6);
+
+      // TB Co-infected (from QA/QI TB_ART_NUMERATOR or ART TPT/Event details mentioning TB)
+      const tbNupns = new Set(qaqi.filter(q => q.tbArtNum || q.tbArtDen).map(q => q.nupn));
+      const tbClients = art.filter(c => tbNupns.has(c.nupn) || (c.rawStatus && c.rawStatus.includes('TB')));
+
+      // PBFW
+      const pbfw = art.filter(c => c.isPbfw);
+      const pbfwTxCurr = pbfw.filter(c => c.isTxCurr);
+      const pbfwHighVl = pbfw.filter(c => c.isHighVl);
+      const pbfwSuppressed = pbfw.filter(c => c.isSuppressedVl);
+      const pbfwDropped = pbfw.filter(c => c.isDropped);
+
+      // New Clients <= 6m
+      const newClients = art.filter(c => c.isNew6m);
+      const new2w = newClients.filter(c => c.daysOnArt <= 14);
+      const new1m = newClients.filter(c => c.daysOnArt > 14 && c.daysOnArt <= 30);
+      const new3m = newClients.filter(c => c.daysOnArt > 30 && c.daysOnArt <= 90);
+      const new6m = newClients.filter(c => c.daysOnArt > 90 && c.daysOnArt <= 185);
+
+      // Retention Cohorts (AHF): 6 weeks (<=42d), 3 weeks (<=21d), 2 weeks (<=14d), 6 months (<=185d)
+      const cohort6w = art.filter(c => c.daysOnArt !== null && c.daysOnArt >= 0 && c.daysOnArt <= 42);
+      const ret6w = cohort6w.filter(c => c.isRetained);
+      const cohort3w = art.filter(c => c.daysOnArt !== null && c.daysOnArt >= 0 && c.daysOnArt <= 21);
+      const ret3w = cohort3w.filter(c => c.isRetained);
+      const cohort2w = art.filter(c => c.daysOnArt !== null && c.daysOnArt >= 0 && c.daysOnArt <= 14);
+      const ret2w = cohort2w.filter(c => c.isRetained);
+      const cohort6m = newClients;
+      const ret6m = cohort6m.filter(c => c.isRetained);
+      const retentionDiff = ret6w;
+
+      // High VL
+      const hvlActive = artTxCurr.filter(c => c.isHighVl);
+      const hvlInactive = artInactive.filter(c => c.isHighVl);
+      const dueForVl = artTxCurr.filter(c => c.dueForVl);
+      const suppressed = artTxCurr.filter(c => c.isSuppressedVl);
+      const withVl = artTxCurr.filter(c => c.hasVl);
+
+      // Paeds & Adolescents
+      const paeds = art.filter(c => c.isPaed);
+      const paedsTxCurr = paeds.filter(c => c.isTxCurr);
+      const paedsCritical = paeds.filter(c => c.isCriticalPaed);
+      const adol = art.filter(c => c.isAdolescent);
+      const adolTxCurr = adol.filter(c => c.isTxCurr);
+
+      // Buchi SDA
+      const buchiSda = art.filter(c => c.facilityCat === 'BUCHI SDA');
+
+      // Reminders 7-3-1-0
+      const rem7 = artTxCurr.filter(c => c.daysToNextVisit === 7);
+      const rem3 = artTxCurr.filter(c => c.daysToNextVisit === 3);
+      const rem1 = artTxCurr.filter(c => c.daysToNextVisit === 1);
+      const rem0 = artTxCurr.filter(c => c.daysToNextVisit === 0);
+
+      // TPT & CaCx
+      const tptDue = artTxCurr.filter(c => c.tptEligible || c.tptDueSoon);
+      const tptCovered = artTxCurr.filter(c => !!c.tptStartDate);
+      const cacxEligible = artTxCurr.filter(c => c.cacxEligible);
+      const cacxDue = cacxEligible.filter(c => c.cacxDue);
+
+      // QA/QI Aggregates
+      const qTxNew = qaqi.filter(q => q.txNew);
+      const qTxNewClients = qTxNew.map((q, idx) => {
+        const matched = q.nupn ? state.artByNupn.get(q.nupn) : null;
+        if (matched) return matched;
+        const parts = (q.fullName || '').trim().split(/\s+/);
+        const firstName = parts[0] || '';
+        const surname = parts.slice(1).join(' ') || '';
+        const sexAge = `${q.sex || '?'}/${q.age !== null ? q.age : '?'}`;
+        return {
+          id: -(idx + 1),
+          nupn: q.nupn || '—',
+          artNo: q.artNo || '—',
+          firstName,
+          surname,
+          fullName: q.fullName || '—',
+          age: q.age,
+          sex: q.sex,
+          sexAge,
+          mobile: '—',
+          address: '—',
+          facilityCat: state.metadata.facility || 'QA/QI MER',
+          subPop: q.pmtctArt ? 'PBFW' : (q.age !== null && q.age < 15 ? 'Paediatric' : (q.age >= 15 && q.age <= 24 ? 'Adolescent' : 'Adult')),
+          isPregnant: false,
+          isBreastfeeding: false,
+          isPbfw: !!q.pmtctArt,
+          isPaed: q.age !== null && q.age < 15,
+          isAdolescent: q.age !== null && q.age >= 15 && q.age <= 24,
+          artStartDateStr: '—',
+          startRegimen: '—',
+          curRegimen: '—',
+          latestReviewDateStr: '—',
+          lastDispDateStr: '—',
+          lastDispIso: '',
+          lastQty: '—',
+          mmdStatus: '—',
+          is6Mmd: false,
+          nextVisitDateStr: '—',
+          daysLate: 0,
+          isTxCurr: !!q.txCurr,
+          isDropped: !q.txCurr,
+          hasVl: false,
+          isHighVl: false,
+          isElevatedVl: false,
+          isSuppressedVl: false,
+          isBaselineVl: false,
+          vlNum: null,
+          vlRaw: '—',
+          vlDateStr: '—',
+          vlDaysAgo: null,
+          nextVlDateStr: '—',
+          dueForVl: false,
+          missingPhone: true,
+          missingAddress: true,
+          alerts: ['Newly Initiated on ART (QA/QI TX_NEW = YES)'],
+          actionPlan: 'QA/QI TX_NEW (YES)'
+        };
+      });
+      const qTxNewMostRecent = qTxNewClients.filter(c => !c.artStartDate);
+      const qTxNewOld = qTxNewClients.filter(c => !!c.artStartDate && (c.isNew6m || c.isRetained));
+      const qTxCurr = qaqi.filter(q => q.txCurr);
+      const qTxRtt = qaqi.filter(q => q.txRtt);
+      const qTxMl = qaqi.filter(q => q.txMl);
+      const qPmtct = qaqi.filter(q => q.pmtctArt);
+      const qPvlsNum = qaqi.filter(q => q.pvlsNum);
+      const qPvlsDen = qaqi.filter(q => q.pvlsDen);
+      const qTransIn = qaqi.filter(q => q.transIn);
+      const qTransOut = qaqi.filter(q => q.transOut);
+      const qAdol = qaqi.filter(q => q.txCurr && q.age >= 15 && q.age <= 24);
+
+      return {
+        artTxCurr, artInactive, artRtt, artTxMl, artIit, artLtfu, artTransIn, artTransOut, artTracking,
+        attendedExact, attendedPeriod, bledNoResults, tbClients,
+        pbfw, pbfwTxCurr, pbfwHighVl, pbfwSuppressed, pbfwDropped,
+        newClients, new2w, new1m, new3m, new6m, retentionDiff,
+        cohort6w, ret6w, cohort3w, ret3w, cohort2w, ret2w, cohort6m, ret6m,
+        hvlActive, hvlInactive, dueForVl, suppressed, withVl,
+        paeds, paedsTxCurr, paedsCritical, adol, adolTxCurr,
+        buchiSda, rem7, rem3, rem1, rem0,
+        tptDue, tptCovered, cacxEligible, cacxDue,
+        qTxNew, qTxNewClients, qTxNewMostRecent, qTxNewOld, qTxCurr, qTxRtt, qTxMl, qPmtct, qPvlsNum, qPvlsDen, qTransIn, qTransOut, qAdol
+      };
+    }
+
+    // =========================================================================
+    // 7. RENDERING COMPONENTS: CARDS, CATEGORY HEADERS, DRAWERS & MODAL
+    // =========================================================================
+    function renderCategoryHeader(title, subtitle, extraHtml = '') {
+      const s = state.settings;
+      const t = THEMES.find(x => x.id === s.themeId) || THEMES[0];
+      const bgHex = s.customHeaderColors ? s.headerGradStart : t.grad1;
+      const textCol = getContrastColor(bgHex);
+      return `
+        <div class="category-header-bar mb-4" style="color: ${textCol};">
+          <div>
+            <h2 class="text-base md:text-lg font-extrabold tracking-tight">${esc(title)}</h2>
+            ${subtitle ? `<p class="text-xs opacity-90">${esc(subtitle)}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">${extraHtml}</div>
+        </div>
+      `;
+    }
+
+    function attentionBadgeHtml(isUrgent) {
+      if (!isUrgent || !state.settings.blinkingAlerts) return '';
+      if (state.settings.alertStyle === 'dot') {
+        return `<span class="attention-dot" title="Requires Clinical Attention"></span>`;
+      }
+      return `<span class="attention-ribbon"><i data-lucide="alert-circle" class="w-3 h-3"></i>Attention</span>`;
+    }
+
+    function renderKpiCard({ key, title, sub, value, value2, label2, tone = 'blue', urgent = false, extraHtml = '' }) {
+      const toneMap = {
+        blue: 'text-blue-600 dark:text-sky-400',
+        emerald: 'text-emerald-600 dark:text-emerald-400',
+        red: 'text-rose-600 dark:text-rose-400',
+        amber: 'text-amber-600 dark:text-amber-400',
+        purple: 'text-purple-600 dark:text-purple-400'
+      };
+      const isActive = state.activeDrawer && state.activeDrawer.key === key;
+      return `
+        <div class="card-3d card-3d-interactive p-4 flex flex-col justify-between ${isActive ? 'active-card' : ''}" data-drawer-key="${esc(key)}">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider opacity-75">${esc(title)}</div>
+              ${sub ? `<div class="text-[11px] opacity-70 mt-0.5 leading-snug">${esc(sub)}</div>` : ''}
+            </div>
+            ${attentionBadgeHtml(urgent)}
+          </div>
+          <div class="mt-3 flex items-baseline justify-between gap-2">
+            <div class="text-2xl md:text-3xl font-extrabold ${toneMap[tone] || toneMap.blue}">${fmtNum(value)}</div>
+            ${value2 !== undefined ? `<div class="text-right"><div class="text-[10px] uppercase opacity-65">${esc(label2 || '')}</div><div class="text-sm font-bold">${fmtNum(value2)}</div></div>` : ''}
+          </div>
+          ${extraHtml ? `<div class="mt-2 pt-2 border-t text-[11px]" style="border-color: var(--border-color);">${extraHtml}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function filterDrawerClients(clients) {
+      const f = state.drawerFilters;
+      const q = f.search.trim().toLowerCase();
+      return clients.filter(c => {
+        if (q) {
+          const hay = `${c.fullName} ${c.nupn} ${c.artNo} ${c.mobile} ${c.address}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (f.subPop !== 'all') {
+          if (f.subPop === 'pregnant' && !c.isPregnant) return false;
+          if (f.subPop === 'breastfeeding' && !c.isBreastfeeding) return false;
+          if (f.subPop === 'pbfw' && !c.isPbfw) return false;
+          if (f.subPop === 'paediatric' && !c.isPaed) return false;
+          if (f.subPop === 'adolescent' && !c.isAdolescent) return false;
+        }
+        if (f.facility !== 'all' && c.facilityCat !== f.facility) return false;
+        if (f.vlStatus !== 'all') {
+          if (f.vlStatus === 'high' && !c.isHighVl) return false;
+          if (f.vlStatus === 'elevated' && !c.isElevatedVl) return false;
+          if (f.vlStatus === 'suppressed' && !c.isSuppressedVl) return false;
+          if (f.vlStatus === 'none' && c.hasVl) return false;
+        }
+        if (f.vlType !== 'all') {
+          if (f.vlType === 'baseline' && !c.isBaselineVl) return false;
+          if (f.vlType === 'routine' && !(c.hasVl && !c.isBaselineVl)) return false;
+        }
+        if (f.timeframe !== 'all') {
+          if (f.timeframe === 'gt1y' && !(c.vlDaysAgo !== null && c.vlDaysAgo > 365)) return false;
+          if (f.timeframe === 'lt1y' && !(c.vlDaysAgo !== null && c.vlDaysAgo <= 365)) return false;
+        }
+        if (f.mmd !== 'all') {
+          if (f.mmd === 'yes' && !c.is6Mmd) return false;
+          if (f.mmd === 'no' && c.is6Mmd) return false;
+        }
+        if (f.dispDate && c.lastDispIso !== f.dispDate) return false;
+        return true;
+      });
+    }
+
+    function renderClientDrawer(containerId = 'drawer-mount') {
+      const mount = document.getElementById(containerId);
+      if (!mount) return;
+      if (!state.activeDrawer) {
+        mount.innerHTML = '';
+        return;
+      }
+
+      const { title, clients } = state.activeDrawer;
+      const filtered = filterDrawerClients(clients);
+      const f = state.drawerFilters;
+      const pageSize = 75;
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      if (f.page > totalPages) f.page = 1;
+      const slice = filtered.slice((f.page - 1) * pageSize, f.page * pageSize);
+
+      const cols = ALL_LINE_COLUMNS.filter(col => state.settings.visibleCols[col.key] !== false);
+      const facilities = [...new Set(clients.map(c => c.facilityCat).filter(Boolean))];
+
+      // Dynamic "Clients Attended To" count for selected calendar date
+      const dateCount = f.dispDate
+        ? clients.filter(c => c.lastDispIso === f.dispDate).length
+        : null;
+
+      mount.innerHTML = `
+        <div class="drawer-panel card-3d mt-4 overflow-hidden ${state.lineListFullscreen ? 'fixed inset-3 z-40 flex flex-col' : ''}">
+          ${renderCategoryHeader(
+            `${title} (${fmtNum(filtered.length)} matching of ${fmtNum(clients.length)})`,
+            f.dispDate ? `Calendar Filter Active (${f.dispDate}): ${fmtNum(dateCount)} Clients Attended To on this date` : 'Click any client row to open the 3D Patient Profile & Clinical Alerts',
+            `
+              <button id="btn-drawer-export-csv" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">CSV</button>
+              <button id="btn-drawer-export-xlsx" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">Excel</button>
+              <button id="btn-drawer-export-doc" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">Word</button>
+              <button id="btn-drawer-print" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">Print / PDF</button>
+              <button id="btn-drawer-newwin" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">Open in New Window</button>
+              <button id="btn-drawer-fullscreen" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">${state.lineListFullscreen ? 'Exit Full' : 'Full Screen'}</button>
+              <button id="btn-drawer-close" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Close</button>
+            `
+          )}
+
+          <!-- Interactive Filter Toolbar -->
+          <div class="px-4 pb-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-9 gap-2 items-end">
+            <div class="lg:col-span-2">
+              <label class="block text-[10px] font-bold uppercase opacity-70 mb-1">Live Search (Name, NUPN, ART#, Phone)</label>
+              <input id="drawer-search-input" type="text" value="${esc(f.search)}" placeholder="Type to search instantly..." class="w-full px-3 py-1.5 rounded-lg border text-xs outline-none focus:ring-2 focus:ring-blue-500" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase opacity-70 mb-1">Sub-Population</label>
+              <select id="drawer-filter-subpop" class="w-full px-2 py-1.5 rounded-lg border text-xs" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                <option value="all" ${f.subPop === 'all' ? 'selected' : ''}>All Sub-Pops</option>
+                <option value="pbfw" ${f.subPop === 'pbfw' ? 'selected' : ''}>PBFW (All)</option>
+                <option value="pregnant" ${f.subPop === 'pregnant' ? 'selected' : ''}>Pregnant</option>
+                <option value="breastfeeding" ${f.subPop === 'breastfeeding' ? 'selected' : ''}>Breastfeeding</option>
+                <option value="paediatric" ${f.subPop === 'paediatric' ? 'selected' : ''}>Paediatrics (&lt;15)</option>
+                <option value="adolescent" ${f.subPop === 'adolescent' ? 'selected' : ''}>Adolescents (15-24)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase opacity-70 mb-1">Facility</label>
+              <select id="drawer-filter-facility" class="w-full px-2 py-1.5 rounded-lg border text-xs" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                <option value="all">All Facilities</option>
+                ${facilities.map(fac => `<option value="${esc(fac)}" ${f.facility === fac ? 'selected' : ''}>${esc(fac)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase opacity-70 mb-1">VL Status</label>
+              <select id="drawer-filter-vl" class="w-full px-2 py-1.5 rounded-lg border text-xs" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                <option value="all" ${f.vlStatus === 'all' ? 'selected' : ''}>All VL Status</option>
+                <option value="high" ${f.vlStatus === 'high' ? 'selected' : ''}>High VL (&ge;1,000)</option>
+                <option value="elevated" ${f.vlStatus === 'elevated' ? 'selected' : ''}>Elevated (400–999)</option>
+                <option value="suppressed" ${f.vlStatus === 'suppressed' ? 'selected' : ''}>Suppressed (&lt;1,000)</option>
+                <option value="none" ${f.vlStatus === 'none' ? 'selected' : ''}>No VL Result</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase opacity-70 mb-1">VL Type</label>
+              <select id="drawer-filter-vltype" class="w-full px-2 py-1.5 rounded-lg border text-xs" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                <option value="all" ${f.vlType === 'all' ? 'selected' : ''}>All VL Types</option>
+                <option value="baseline" ${f.vlType === 'baseline' ? 'selected' : ''}>Baseline VL</option>
+                <option value="routine" ${f.vlType === 'routine' ? 'selected' : ''}>Routine VL</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase opacity-70 mb-1">VL Timeframe</label>
+              <select id="drawer-filter-timeframe" class="w-full px-2 py-1.5 rounded-lg border text-xs" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                <option value="all" ${f.timeframe === 'all' ? 'selected' : ''}>All Timeframes</option>
+                <option value="lt1y" ${f.timeframe === 'lt1y' ? 'selected' : ''}>VL &lt; 1 Year</option>
+                <option value="gt1y" ${f.timeframe === 'gt1y' ? 'selected' : ''}>VL &gt; 1 Year</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase opacity-70 mb-1">6MMD Status</label>
+              <select id="drawer-filter-mmd" class="w-full px-2 py-1.5 rounded-lg border text-xs" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                <option value="all" ${f.mmd === 'all' ? 'selected' : ''}>All MMD</option>
+                <option value="yes" ${f.mmd === 'yes' ? 'selected' : ''}>6MMD: Yes</option>
+                <option value="no" ${f.mmd === 'no' ? 'selected' : ''}>6MMD: No</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase opacity-70 mb-1">Dispensation Date</label>
+              <div class="flex gap-1">
+                <input id="drawer-filter-date" type="date" value="${esc(f.dispDate)}" class="w-full px-2 py-1 rounded-lg border text-xs" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);" />
+                ${f.dispDate ? `<button id="drawer-clear-date" title="Clear Date" class="px-2 rounded-lg bg-rose-500 text-white text-xs font-bold">×</button>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <!-- Sticky Header Table -->
+          <div class="table-scroll-wrap ${state.lineListFullscreen ? 'full-height flex-1' : ''} mx-4 mb-3">
+            <table class="sticky-table w-full border-collapse">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  ${cols.map(c => `<th>${esc(c.label)}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${slice.length === 0 ? `<tr><td colspan="${cols.length + 1}" class="text-center py-8 opacity-65 font-semibold">No clients match the selected filters.</td></tr>` :
+                  slice.map((c, idx) => {
+                    const rowNum = (f.page - 1) * pageSize + idx + 1;
+                    return `<tr class="cursor-pointer" data-client-id="${c.id}">
+                      <td class="font-mono text-xs opacity-60">${rowNum}</td>
+                      ${cols.map(col => renderCell(c, col.key)).join('')}
+                    </tr>`;
+                  }).join('')
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="px-4 pb-3 flex items-center justify-between text-xs">
+            <div>Page <strong>${f.page}</strong> of <strong>${totalPages}</strong> (${fmtNum(filtered.length)} records)</div>
+            <div class="flex gap-1.5">
+              <button id="btn-page-prev" ${f.page <= 1 ? 'disabled' : ''} class="px-3 py-1 rounded-lg border font-semibold disabled:opacity-40" style="border-color: var(--border-color);">Prev</button>
+              <button id="btn-page-next" ${f.page >= totalPages ? 'disabled' : ''} class="px-3 py-1 rounded-lg border font-semibold disabled:opacity-40" style="border-color: var(--border-color);">Next</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      attachDrawerEvents(filtered);
+    }
+
+    function renderCell(c, key) {
+      if (key === 'vlStacked') {
+        const vlCls = c.isHighVl ? 'text-rose-600 font-extrabold' : (c.isElevatedVl ? 'text-amber-600 font-extrabold' : 'text-emerald-600 font-bold');
+        return `<td class="leading-tight"><div class="${vlCls} whitespace-nowrap">${c.hasVl ? fmtNum(c.vlNum) + ' cp/mL' : '—'}</div><div class="text-[10px] opacity-75 whitespace-nowrap">${esc(c.vlDateStr)}</div></td>`;
+      }
+      if (key === 'mobile') {
+        return `<td class="${c.missingPhone ? 'text-rose-500 font-semibold' : ''}">${c.missingPhone ? 'Missing Phone' : esc(c.mobile)}</td>`;
+      }
+      if (key === 'address') {
+        return `<td class="${c.missingAddress ? 'text-amber-600 font-semibold' : ''}">${c.missingAddress ? 'Missing Address' : esc(c.address)}</td>`;
+      }
+      if (key === 'actionPlan') {
+        if (state.activeDrawer && state.activeDrawer.key && state.activeDrawer.key.startsWith('ret_')) {
+          const rCls = c.isRetained ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
+          return `<td><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${rCls}">${c.isRetained ? 'RETAINED' : 'NOT YET RETAINED'}</span></td>`;
+        }
+        const cls = (c.isHighVl || c.isDropped || c.daysLate > 0) ? 'bg-rose-100 text-rose-800' : (c.isElevatedVl || c.dueForVl ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
+        return `<td><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${cls}">${esc(c.actionPlan)}</span></td>`;
+      }
+      return `<td>${esc(c[key] ?? '—')}</td>`;
+    }
+
+    let searchDebounce = null;
+    function attachDrawerEvents(filtered) {
+      const searchEl = document.getElementById('drawer-search-input');
+      if (searchEl) {
+        searchEl.addEventListener('input', (e) => {
+          const val = e.target.value;
+          clearTimeout(searchDebounce);
+          searchDebounce = setTimeout(() => {
+            state.drawerFilters.search = val;
+            state.drawerFilters.page = 1;
+            renderClientDrawer();
+            const again = document.getElementById('drawer-search-input');
+            if (again) { again.focus(); again.setSelectionRange(val.length, val.length); }
+          }, 120);
+        });
+      }
+      const bindSel = (id, field) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', (e) => {
+          state.drawerFilters[field] = e.target.value;
+          state.drawerFilters.page = 1;
+          renderClientDrawer();
+        });
+      };
+      bindSel('drawer-filter-subpop', 'subPop');
+      bindSel('drawer-filter-facility', 'facility');
+      bindSel('drawer-filter-vl', 'vlStatus');
+      bindSel('drawer-filter-vltype', 'vlType');
+      bindSel('drawer-filter-timeframe', 'timeframe');
+      bindSel('drawer-filter-mmd', 'mmd');
+      bindSel('drawer-filter-date', 'dispDate');
+
+      const clrDate = document.getElementById('drawer-clear-date');
+      if (clrDate) clrDate.addEventListener('click', () => { state.drawerFilters.dispDate = ''; renderClientDrawer(); });
+
+      const closeBtn = document.getElementById('btn-drawer-close');
+      if (closeBtn) closeBtn.addEventListener('click', () => { state.activeDrawer = null; state.lineListFullscreen = false; renderMain(); });
+
+      const newWinBtn = document.getElementById('btn-drawer-newwin');
+      if (newWinBtn) newWinBtn.addEventListener('click', () => openClientListInNewWindow(state.activeDrawer.title, filtered));
+
+      const fullBtn = document.getElementById('btn-drawer-fullscreen');
+      if (fullBtn) fullBtn.addEventListener('click', () => { state.lineListFullscreen = !state.lineListFullscreen; renderClientDrawer(); });
+
+      const prevBtn = document.getElementById('btn-page-prev');
+      if (prevBtn) prevBtn.addEventListener('click', () => { state.drawerFilters.page--; renderClientDrawer(); });
+
+      const nextBtn = document.getElementById('btn-page-next');
+      if (nextBtn) nextBtn.addEventListener('click', () => { state.drawerFilters.page++; renderClientDrawer(); });
+
+      document.querySelectorAll('tr[data-client-id]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const cid = parseInt(tr.getAttribute('data-client-id'), 10);
+          const client = state.artClients.find(c => c.id === cid) || (state.activeDrawer && state.activeDrawer.clients.find(c => c.id === cid));
+          if (!client) return;
+          const dk = state.activeDrawer ? state.activeDrawer.key : '';
+          const isTxNewOrNewCare = dk.startsWith('tx_new') || dk.startsWith('new_');
+          if (isTxNewOrNewCare) {
+            openClientActionChoiceModal(client);
+          } else {
+            openPatientModal(client);
+          }
+        });
+      });
+
+      const expCsv = document.getElementById('btn-drawer-export-csv');
+      if (expCsv) expCsv.addEventListener('click', () => exportDataset(filtered, 'csv'));
+      const expXlsx = document.getElementById('btn-drawer-export-xlsx');
+      if (expXlsx) expXlsx.addEventListener('click', () => exportDataset(filtered, 'xlsx'));
+      const expDoc = document.getElementById('btn-drawer-export-doc');
+      if (expDoc) expDoc.addEventListener('click', () => exportDataset(filtered, 'doc'));
+      const expPrint = document.getElementById('btn-drawer-print');
+      if (expPrint) expPrint.addEventListener('click', () => window.print());
+    }
+
+    function openDiscrepancyModal(nupn, discs) {
+      const modal = document.getElementById('patient-modal');
+      const box = document.getElementById('patient-modal-content');
+      const art = state.artByNupn.get(nupn);
+      const q = state.qaqiByNupn.get(nupn);
+      const activeTheme = THEMES.find(x => x.id === state.settings.themeId) || THEMES[0];
+      const isDark = activeTheme.dark;
+
+      const name = art ? art.fullName : (q ? q.fullName : 'Unknown Client');
+      const sexAge = art ? art.sexAge : (q ? `${q.sex || '?'}/${q.age ?? '?'}` : '—');
+      const artNo = art ? art.artNo : (q ? q.artNo : '—');
+
+      const recBg = isDark ? '#451a03' : '#fffbeb';
+      const recBorder = isDark ? '#f59e0b' : '#d97706';
+      const recText = isDark ? '#fde68a' : '#78350f';
+
+      box.innerHTML = `
+        <div class="flex items-start justify-between gap-4 pb-4 border-b" style="border-color: var(--border-color);">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600">Data Comparison &amp; Clinical Audit Pop-Up</div>
+            <h3 class="text-lg font-extrabold tracking-tight mt-0.5">${esc(name)}</h3>
+            <div class="text-xs font-semibold opacity-80">NUPN: <strong>${esc(nupn)}</strong> &nbsp;|&nbsp; ART#: <strong>${esc(artNo)}</strong> &nbsp;|&nbsp; Sex/Age: <strong>${esc(sexAge)}</strong></div>
+          </div>
+          <div class="flex gap-2">
+            ${art ? `<button id="btn-disc-open-profile" class="px-3 py-1.5 rounded-xl text-white text-xs font-bold" style="background: var(--accent);">Full 3D Profile</button>` : ''}
+            <button id="btn-close-disc-modal" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Close</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 text-xs">
+          <div class="card-3d p-3">
+            <div class="text-[10px] font-extrabold uppercase opacity-65">ART Register Snapshot</div>
+            ${art ? `
+              <div class="mt-1 space-y-1">
+                <div>Facility: <strong>${esc(art.facilityCat)}</strong></div>
+                <div>TX_CURR: <strong>${art.isTxCurr ? 'YES (Active)' : 'NO (Inactive)'}</strong></div>
+                <div>Last Dispensation: <strong>${esc(art.lastDispDateStr)}</strong></div>
+                <div>Latest VL: <strong>${art.hasVl ? fmtNum(art.vlNum) + ' cp/mL (' + esc(art.vlDateStr) + ')' : 'None'}</strong></div>
+              </div>
+            ` : '<div class="mt-1 opacity-70">Client record not found in ART Register.</div>'}
+          </div>
+          <div class="card-3d p-3">
+            <div class="text-[10px] font-extrabold uppercase opacity-65">PEPFAR MER QA/QI Snapshot</div>
+            ${q ? `
+              <div class="mt-1 space-y-1">
+                <div>TX_CURR: <strong>${q.txCurr ? 'YES' : 'NO'}</strong> &nbsp;|&nbsp; TX_RTT: <strong>${q.txRtt ? 'YES' : 'NO'}</strong></div>
+                <div>TX_ML: <strong>${q.txMl ? 'YES' : 'NO'}</strong> &nbsp;|&nbsp; TRANS_OUT: <strong>${q.transOut ? 'YES' : 'NO'}</strong></div>
+                <div>TX_PVLS Eligible: <strong>${q.pvlsElig ? 'YES' : 'NO'}</strong> &nbsp;|&nbsp; Suppressed: <strong>${q.pvlsNum ? 'YES' : 'NO'}</strong></div>
+              </div>
+            ` : '<div class="mt-1 opacity-70">Client record not found in QA/QI MER Report.</div>'}
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="text-xs font-extrabold uppercase tracking-wider mb-2">Discrepancies Found (${discs.length})</div>
+          <div class="space-y-2">
+            ${discs.map(d => `
+              <div class="card-3d p-3 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold">${esc(d.field)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">${esc(d.type)}</span>
+                </div>
+                <div class="mt-1.5 grid grid-cols-2 gap-2">
+                  <div><span class="opacity-70">ART Register:</span> <strong>${esc(d.artVal)}</strong></div>
+                  <div><span class="opacity-70">QA/QI MER:</span> <strong>${esc(d.qaqiVal)}</strong></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="mt-4 rounded-xl p-4 border-2" style="background: ${recBg}; border-color: ${recBorder}; color: ${recText};">
+          <div class="text-xs font-extrabold uppercase tracking-wider mb-1.5">Audit Recommendations</div>
+          <ul class="list-disc pl-5 space-y-1 text-xs font-semibold">
+            ${discs.map(d => `<li><strong>${esc(d.field)}:</strong> ${esc(d.recommendation)}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('btn-close-disc-modal').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      const profBtn = document.getElementById('btn-disc-open-profile');
+      if (profBtn && art) profBtn.addEventListener('click', () => openPatientModal(art));
+    }
+
+    function openClientActionChoiceModal(c) {
+      const modal = document.getElementById('patient-modal');
+      const box = document.getElementById('patient-modal-content');
+      box.innerHTML = `
+        <div class="flex items-start justify-between gap-4 pb-4 border-b" style="border-color: var(--border-color);">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600">Select Client Action</div>
+            <h3 class="text-lg font-extrabold tracking-tight mt-0.5">${esc(c.fullName)}</h3>
+            <div class="text-xs font-semibold opacity-75">NUPN: <strong>${esc(c.nupn)}</strong> &nbsp;|&nbsp; ART#: <strong>${esc(c.artNo)}</strong> &nbsp;|&nbsp; Sex/Age: <strong>${esc(c.sexAge)}</strong></div>
+          </div>
+          <button id="btn-close-choice-modal" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Close</button>
+        </div>
+        <p class="text-xs opacity-80 mt-4">Choose how you would like to inspect this client:</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+          <button id="btn-choice-profile" class="p-4 rounded-xl text-left text-white font-bold shadow-lg" style="background: linear-gradient(135deg, var(--accent), var(--accent-2));">
+            <div class="text-sm font-extrabold">Show Client Profile</div>
+            <div class="text-[11px] opacity-90 mt-1 font-normal">Open the 3D interactive patient profile card &amp; clinical alerts.</div>
+          </button>
+          <button id="btn-choice-search-art" class="p-4 rounded-xl text-left text-white font-bold shadow-lg" style="background: linear-gradient(135deg, #059669, #10b981);">
+            <div class="text-sm font-extrabold">Search Client in ART Register</div>
+            <div class="text-[11px] opacity-90 mt-1 font-normal">Search by NUPN, ART#, or Name and display all ART Register records found.</div>
+          </button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('btn-close-choice-modal').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('btn-choice-profile').addEventListener('click', () => openPatientModal(c));
+      document.getElementById('btn-choice-search-art').addEventListener('click', () => openArtRegisterSearchModal(c));
+    }
+
+    function openArtRegisterSearchModal(c) {
+      const modal = document.getElementById('patient-modal');
+      const box = document.getElementById('patient-modal-content');
+      const nupnClean = (c.nupn || '').trim().toLowerCase();
+      const artClean = (c.artNo || '').trim().toLowerCase();
+      const nameClean = (c.fullName || '').trim().toLowerCase();
+
+      const matches = state.artClients.filter(r => {
+        if (nupnClean && nupnClean !== '—' && r.nupn.toLowerCase() === nupnClean) return true;
+        if (artClean && artClean !== '—' && r.artNo.toLowerCase() === artClean) return true;
+        if (nameClean && nameClean !== '—' && r.fullName.toLowerCase() === nameClean) return true;
+        return false;
+      });
+
+      box.innerHTML = `
+        <div class="flex items-start justify-between gap-4 pb-4 border-b" style="border-color: var(--border-color);">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">ART Register Lookup Result</div>
+            <h3 class="text-lg font-extrabold tracking-tight mt-0.5">${esc(c.fullName)} (${fmtNum(matches.length)} Match${matches.length === 1 ? '' : 'es'})</h3>
+            <div class="text-xs font-semibold opacity-75">Searched NUPN: <strong>${esc(c.nupn)}</strong> &nbsp;|&nbsp; ART#: <strong>${esc(c.artNo)}</strong></div>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-art-back-choice" class="px-3 py-1.5 rounded-xl border text-xs font-bold" style="border-color: var(--border-color);">Back</button>
+            <button id="btn-close-art-search" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Close</button>
+          </div>
+        </div>
+
+        ${state.artClients.length === 0 ? `
+          <div class="mt-4 p-4 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 text-xs font-bold">
+            No SmartCare ART Register file is currently loaded. Upload your ART Register on the Data Upload page to search it.
+          </div>
+        ` : matches.length === 0 ? `
+          <div class="mt-4 p-4 rounded-xl border border-rose-400 bg-rose-50 text-rose-900 text-xs font-bold">
+            No matching record was found in the uploaded ART Register for NUPN "${esc(c.nupn)}", ART# "${esc(c.artNo)}", or Name "${esc(c.fullName)}".
+          </div>
+        ` : matches.map((r, idx) => `
+          <div class="mt-4 card-3d p-4 space-y-3 text-xs">
+            <div class="flex items-center justify-between border-b pb-2" style="border-color: var(--border-color);">
+              <span class="font-extrabold text-sm">ART Register Record #${idx + 1}: ${esc(r.fullName)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${r.isTxCurr ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                TX_CURR: ${r.isTxCurr ? 'YES (Active)' : 'NO (Inactive)'}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">NUPN</span><strong>${esc(r.nupn)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">ART Number</span><strong>${esc(r.artNo)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Sex &amp; Age</span><strong>${esc(r.sexAge)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Phone / Mobile</span><strong>${esc(r.mobile || '—')}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Address</span><strong>${esc(r.address || '—')}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Facility Category</span><strong>${esc(r.facilityCat)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Sub-Population</span><strong>${esc(r.subPop)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">ART Start Date</span><strong>${esc(r.artStartDateStr)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Starting Regimen</span><strong>${esc(r.startRegimen)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Current Regimen</span><strong>${esc(r.curRegimen)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Last Dispensation Date</span><strong>${esc(r.lastDispDateStr)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Dispensing Quantity</span><strong>${esc(r.lastQty)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">6MMD Status</span><strong>${esc(r.mmdStatus)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Next Pharmacy Visit</span><strong>${esc(r.nextVisitDateStr)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Days Late</span><strong class="${r.daysLate > 0 ? 'text-rose-600' : ''}">${r.daysLate}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Latest VL Result</span><strong>${r.hasVl ? fmtNum(r.vlNum) + ' cp/mL' : '—'}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Latest VL Date</span><strong>${esc(r.vlDateStr)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Next VL Date</span><strong>${esc(r.nextVlDateStr)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Patient Status</span><strong>${esc(r.rawStatus || 'Active')}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">TPT Eligible / Start</span><strong>${r.tptEligible ? 'Yes' : 'No'} / ${fmtDate(r.tptStartDate)}</strong></div>
+              <div><span class="opacity-65 block text-[10px] uppercase font-bold">Action Plan</span><strong>${esc(r.actionPlan)}</strong></div>
+            </div>
+          </div>
+        `).join('')}
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('btn-close-art-search').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('btn-art-back-choice').addEventListener('click', () => openClientActionChoiceModal(c));
+    }
+
+    function openPatientModal(c) {
+      const modal = document.getElementById('patient-modal');
+      const box = document.getElementById('patient-modal-content');
+      const vlColor = c.isHighVl ? 'text-rose-600' : (c.isElevatedVl ? 'text-amber-600' : 'text-emerald-600');
+
+      box.innerHTML = `
+        <div class="flex items-start justify-between gap-4 pb-4 border-b" style="border-color: var(--border-color);">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-white text-lg shadow-lg" style="background: linear-gradient(135deg, var(--accent), var(--accent-2));">
+              ${esc((c.firstName[0] || '') + (c.surname[0] || ''))}
+            </div>
+            <div>
+              <h3 class="text-lg font-extrabold tracking-tight">${esc(c.fullName)}</h3>
+              <div class="text-xs font-semibold opacity-75">Age &amp; Sex: <strong>${esc(c.sexAge)}</strong> &nbsp;|&nbsp; NUPN: <strong>${esc(c.nupn)}</strong> &nbsp;|&nbsp; ART#: <strong>${esc(c.artNo)}</strong></div>
+            </div>
+          </div>
+          <button id="btn-close-patient-modal" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Close</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-4">
+          <!-- ART Start Regimen directly above ART Start Date -->
+          <div class="card-3d p-3.5">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-65">ART Start Regimen &amp; Date</div>
+            <div class="text-sm font-extrabold text-blue-600 dark:text-sky-400 mt-1">${esc(c.startRegimen)}</div>
+            <div class="text-xs font-semibold mt-1 opacity-80">ART Start Date: <strong>${esc(c.artStartDateStr)}</strong></div>
+          </div>
+
+          <!-- Latest Viral Load Result directly above Viral Load Date -->
+          <div class="card-3d p-3.5">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-65">Latest Viral Load Result &amp; Date</div>
+            <div class="text-lg font-extrabold ${vlColor} mt-0.5">${c.hasVl ? fmtNum(c.vlNum) + ' copies/mL' : 'No VL Recorded'}</div>
+            <div class="text-xs font-semibold opacity-80">VL Test Date: <strong>${esc(c.vlDateStr)}</strong> &nbsp;|&nbsp; Next VL: <strong>${esc(c.nextVlDateStr)}</strong> ${c.isPbfw ? '<span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-800 text-[10px]">3-Mo PBFW Rule</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px]">1-Yr Rule</span>'}</div>
+          </div>
+
+          <div class="card-3d p-3.5">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-65">Current ART Regimen</div>
+            <div class="text-sm font-bold mt-1">${esc(c.curRegimen)}</div>
+          </div>
+
+          <div class="card-3d p-3.5">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-65">Dispensation &amp; Next Visit</div>
+            <div class="text-xs mt-1">Last ART Dispensation: <strong>${esc(c.lastDispDateStr)}</strong> (${esc(c.lastQty)} tabs)</div>
+            <div class="text-xs mt-1">Next Visit / Pharmacy Pick-Up: <strong class="${c.daysLate > 0 ? 'text-rose-600' : 'text-emerald-600'}">${esc(c.nextVisitDateStr)}</strong> ${c.daysLate > 0 ? `(${c.daysLate}d late)` : ''}</div>
+          </div>
+
+          <div class="card-3d p-3.5">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-65">Sub-Population &amp; Facility</div>
+            <div class="text-sm font-bold mt-1">${esc(c.subPop)}</div>
+            <div class="text-xs opacity-75 mt-0.5">${esc(c.facilityCat)}</div>
+          </div>
+
+          <div class="card-3d p-3.5">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-65">6MMD Status (6-Month Multi-Month Dispensing)</div>
+            <div class="mt-1">
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${c.is6Mmd ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${c.is6Mmd ? 'YES — Enrolled in 6MMD' : 'NO — ' + esc(c.mmdStatus)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Items / Clinical Alerts (Theme-Safe High Contrast) -->
+        ${(() => {
+          const activeTheme = THEMES.find(x => x.id === state.settings.themeId) || THEMES[0];
+          const isDark = activeTheme.dark;
+          const hasAlerts = c.alerts.length > 0;
+          const boxBg = hasAlerts ? (isDark ? '#450a0a' : '#fef2f2') : (isDark ? '#052e16' : '#ecfdf5');
+          const boxBorder = hasAlerts ? (isDark ? '#f87171' : '#dc2626') : (isDark ? '#34d399' : '#059669');
+          const titleCol = hasAlerts ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#6ee7b7' : '#047857');
+          const bodyCol = hasAlerts ? (isDark ? '#fee2e2' : '#7f1d1d') : (isDark ? '#d1fae5' : '#064e3b');
+          return `
+            <div class="mt-4 rounded-xl p-4 border-2" style="background: ${boxBg}; border-color: ${boxBorder}; color: ${bodyCol};">
+              <div class="text-xs font-extrabold uppercase tracking-wider mb-2" style="color: ${titleCol};">
+                Action Items / Clinical Alerts
+              </div>
+              ${hasAlerts
+                ? `<ul class="list-disc pl-5 space-y-1 text-xs font-semibold" style="color: ${bodyCol};">${c.alerts.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`
+                : `<div class="text-xs font-semibold" style="color: ${bodyCol};">No urgent clinical alerts. Client is active on TX_CURR and up to date.</div>`
+              }
+            </div>
+          `;
+        })()}
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('btn-close-patient-modal').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+    }
+
+    // =========================================================================
+    // 8. EXPORT ENGINE (.xlsx, .csv, .doc)
+    // =========================================================================
+    function openClientListInNewWindow(title, clients) {
+      const cols = ALL_LINE_COLUMNS.filter(col => state.settings.visibleCols[col.key] !== false);
+      const st = state.settings;
+      const t = THEMES.find(x => x.id === st.themeId) || THEMES[0];
+      const thStart = st.customTableHeadColors ? st.tableHeadStart : t.grad1;
+      const thEnd = st.customTableHeadColors ? st.tableHeadEnd : t.grad2;
+      const thText = getContrastColor(thStart);
+
+      const win = window.open('', '_blank', 'width=1320,height=840,scrollbars=yes,resizable=yes');
+      if (!win) {
+        showToast('Pop-up blocked by browser. Please allow pop-ups to open in a new window.', 'warn');
+        return;
+      }
+
+      const rowsHtml = clients.map((c, idx) => {
+        const tds = cols.map(col => renderCell(c, col.key)).join('');
+        return `<tr><td>${idx + 1}</td>${tds}</tr>`;
+      }).join('');
+
+      win.document.write(`<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>${esc(title)} — SmartCare Line List</title>
+<style>
+  body { font-family: ${st.fontFamily}; margin: 0; padding: 16px; background: ${t.bgApp}; color: ${t.text}; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 12px 16px; border-radius: 12px; background: linear-gradient(135deg, ${thStart}, ${thEnd}); color: ${thText}; }
+  .wrap { overflow: auto; max-height: calc(100vh - 110px); border-radius: 10px; border: 1px solid rgba(15,23,42,0.15); background: ${t.bgSurface}; }
+  table { border-collapse: collapse; width: 100%; }
+  th { position: sticky; top: 0; background: linear-gradient(135deg, ${thStart}, ${thEnd}); color: ${thText}; white-space: nowrap; padding: 10px 12px; font-size: 11.5px; text-transform: uppercase; text-align: left; }
+  td { white-space: nowrap; padding: 8px 12px; font-size: 13px; border-bottom: 1px solid rgba(100,116,139,0.2); }
+  tr:hover { background: rgba(37,99,235,0.08); }
+  button { padding: 6px 12px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; background: rgba(255,255,255,0.25); color: ${thText}; }
+</style></head>
+<body>
+  <div class="top">
+    <div><strong>${esc(title)}</strong> &nbsp;|&nbsp; ${fmtNum(clients.length)} Clients</div>
+    <div><button onclick="window.print()">Print / PDF</button></div>
+  </div>
+  <div class="wrap">
+    <table><thead><tr><th>#</th>${cols.map(c => `<th>${esc(c.label)}</th>`).join('')}</tr></thead>
+    <tbody>${rowsHtml}</tbody></table>
+  </div>
+</body></html>`);
+      win.document.close();
+    }
+
+    function exportDataset(clients, fmt) {
+      if (!clients.length) return showToast('No records to export.', 'warn');
+      const rows = clients.map(c => ({
+        'First Name': c.firstName,
+        'Last Name': c.surname,
+        'NUPN': c.nupn,
+        'ART Number': c.artNo,
+        'Sex & Age': c.sexAge,
+        'Phone': c.mobile,
+        'Address': c.address,
+        'Facility': c.facilityCat,
+        'Sub-Population': c.subPop,
+        'ART Start Date': c.artStartDateStr,
+        'Latest Review Date': c.latestReviewDateStr,
+        'Last Dispensation Date': c.lastDispDateStr,
+        'Last Qty': c.lastQty,
+        '6MMD': c.is6Mmd ? 'Yes' : 'No',
+        'Next Visit Date': c.nextVisitDateStr,
+        'VL Result': c.vlRaw,
+        'VL Date': c.vlDateStr,
+        'Next VL Date': c.nextVlDateStr,
+        'Action Plan': c.actionPlan
+      }));
+
+      if (fmt === 'xlsx' || fmt === 'csv') {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Clinical_Line_List');
+        XLSX.writeFile(wb, `SmartCare_Export_${Date.now()}.${fmt}`);
+      } else if (fmt === 'doc') {
+        const headers = Object.keys(rows[0]);
+        const html = `<html><body><h2>SmartCare ART Register Export</h2><table border="1" cellspacing="0" cellpadding="4"><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${headers.map(h => `<td>${esc(r[h])}</td>`).join('')}</tr>`).join('')}</table></body></html>`;
+        const blob = new Blob([html], { type: 'application/msword' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `SmartCare_Export_${Date.now()}.doc`;
+        a.click();
+      }
+      showToast(`Exported ${fmtNum(rows.length)} records to ${fmt.toUpperCase()}`, 'success');
+    }
+
+    // =========================================================================
+    // 9. DATA COMPARISONS & AUDITING (EXACT DISCREPANCIES + RECOMMENDATIONS)
+    // =========================================================================
+    function computeDiscrepancies() {
+      const artMap = state.artByNupn;
+      const qaqiMap = state.qaqiByNupn;
+      const discrepancies = [];
+
+      // Modified or Mismatched records present in both
+      for (const [nupn, art] of artMap.entries()) {
+        const q = qaqiMap.get(nupn);
+        if (!q) {
+          discrepancies.push({
+            nupn,
+            name: art.fullName,
+            type: 'Removed / Missing in QA/QI',
+            field: 'Record Presence',
+            artVal: `Present (TX_CURR: ${art.isTxCurr ? 'YES' : 'NO'})`,
+            qaqiVal: 'Absent',
+            recommendation: 'Verify if client was excluded from PEPFAR MER QA/QI extract or recently registered after QA/QI snapshot.'
+          });
+          continue;
+        }
+        if (art.isTxCurr !== q.txCurr) {
+          discrepancies.push({
+            nupn,
+            name: art.fullName,
+            type: 'Modified Field Value',
+            field: 'TX_CURR Status',
+            artVal: art.isTxCurr ? 'YES (Active)' : 'NO (Inactive)',
+            qaqiVal: q.txCurr ? 'YES (Active)' : 'NO (Inactive)',
+            recommendation: art.isTxCurr
+              ? 'Audit pharmacy dispensation & Next Visit date; update QA/QI MER status if dispensation occurred within reporting period.'
+              : 'Flag for clinical audit: QA/QI marks active while ART Register shows dropped/inactive (' + art.daysLate + 'd late).'
+          });
+        }
+        if (art.isTransOut !== q.transOut) {
+          discrepancies.push({
+            nupn,
+            name: art.fullName,
+            type: 'Modified Field Value',
+            field: 'TRANS_OUT',
+            artVal: art.isTransOut ? 'YES' : 'NO',
+            qaqiVal: q.transOut ? 'YES' : 'NO',
+            recommendation: 'Reconcile transfer-out event date and documentation between SmartCare ART Register and MER QA/QI report.'
+          });
+        }
+        if (art.hasVl && q.pvlsElig && (art.isSuppressedVl !== q.pvlsNum)) {
+          discrepancies.push({
+            nupn,
+            name: art.fullName,
+            type: 'Modified Field Value',
+            field: 'VL Suppression (TX_PVLS)',
+            artVal: `${art.vlNum} cp/mL (${art.isSuppressedVl ? 'Suppressed' : 'Unsuppressed'})`,
+            qaqiVal: q.pvlsNum ? 'Suppressed (YES)' : 'Unsuppressed (NO)',
+            recommendation: 'Reconcile laboratory VL result entry in SmartCare vs DISA/QAQI; trigger EAC immediately if unsuppressed.'
+          });
+        }
+      }
+
+      // Added / Only in QA/QI
+      for (const [nupn, q] of qaqiMap.entries()) {
+        if (!artMap.has(nupn) && (q.txCurr || q.txRtt || q.txMl || q.txNew)) {
+          discrepancies.push({
+            nupn,
+            name: q.fullName,
+            type: 'Added / Only in QA/QI',
+            field: 'Record Presence',
+            artVal: 'Absent from ART Register',
+            qaqiVal: `Present (TX_CURR: ${q.txCurr ? 'YES' : 'NO'})`,
+            recommendation: 'Audit NUPN linkage in SmartCare; client appears in PEPFAR QA/QI MER report but is missing from ART Register.'
+          });
+        }
+      }
+      return discrepancies;
+    }
+
+    // =========================================================================
+    // 10. VIEW RENDERERS FOR ALL 20 MODULES
+    // =========================================================================
+    function renderMain() {
+      const main = document.getElementById('main-scroll');
+      const m = computeMetrics();
+      const nav = state.activeNav;
+
+      if (nav === 'upload') return renderUploadView(main);
+      if (nav === 'settings') return renderSettingsView(main);
+      if (nav === 'visuals') return renderVisualsView(main, m);
+      if (nav === 'comparisons') return renderComparisonsView(main, m);
+      if (nav === 'ai-advisor') return renderAiAdvisorView(main, m);
+
+      if (state.artClients.length === 0 && state.qaqiClients.length === 0) {
+        main.innerHTML = `
+          <div class="card-3d p-8 text-center max-w-xl mx-auto mt-10">
+            <i data-lucide="database" class="w-12 h-12 mx-auto text-blue-600 mb-3"></i>
+            <h2 class="text-lg font-extrabold">No Dataset Loaded Yet</h2>
+            <p class="text-xs opacity-75 mt-1">Upload your SmartCare ART Register and/or PEPFAR MER QA/QI Report to unlock automated clinical analytics.</p>
+            <button id="btn-goto-upload" class="mt-4 px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow-lg" style="background: var(--accent);">Go to Data Upload</button>
+          </div>
+        `;
+        document.getElementById('btn-goto-upload').addEventListener('click', () => { state.activeNav = 'upload'; renderSidebarNav(); renderMain(); });
+        lucide.createIcons();
+        return;
+      }
+
+      if (nav === 'overview') renderOverview(main, m);
+      else if (nav === 'cohorts') renderCohorts(main, m);
+      else if (nav === 'pbfw') renderPbfw(main, m);
+      else if (nav === 'new-clients') renderNewClients(main, m);
+      else if (nav === 'buchi-sda') renderBuchiSda(main, m);
+      else if (nav === 'attention') renderAttention(main, m);
+      else if (nav === 'reminders') renderReminders(main, m);
+      else if (nav === 'hvl-active') renderHvl(main, m, true);
+      else if (nav === 'hvl-inactive') renderHvl(main, m, false);
+      else if (nav === 'paediatrics') renderPaediatrics(main, m);
+      else if (nav === 'adolescents') renderAdolescents(main, m);
+      else if (nav === 'ahf') renderAhf(main, m);
+      else if (nav === 'tpt') renderTpt(main, m);
+      else if (nav === 'cacx') renderCacx(main, m);
+      else if (nav === 'linelist') {
+        state.activeDrawer = { key: 'linelist_all', title: 'Complete Interactive Client Line List', clients: state.artClients };
+        main.innerHTML = `<div id="drawer-mount"></div>`;
+        renderClientDrawer();
+      }
+
+      bindCardClicks(m);
+      lucide.createIcons();
+    }
+
+    function bindCardClicks(m) {
+      const map = {
+        'tx_curr': { title: 'Active on ART (TX_CURR)', clients: m.artTxCurr },
+        'tx_new_most_recent': { title: 'Most Recent TX_NEW (QA/QI YES — No ART Start Date)', clients: m.qTxNewMostRecent },
+        'tx_new_old': { title: 'Old TX_NEW (ART Start Date / Dispensation > ART Start within 6M)', clients: m.qTxNewOld },
+        'inactive': { title: 'Inactive / Dropped Clients', clients: m.artInactive },
+        'no_disp': { title: 'Dropped: No ARV Dispensation', clients: m.artInactive.filter(c => c.noDispensation) },
+        'missed_28': { title: 'Dropped: Missed Visits >= 28 Days', clients: m.artInactive.filter(c => c.daysLate >= 28) },
+        'tx_ml': { title: 'TX_ML — Treatment Mortality & Loss (>28d)', clients: m.artTxMl },
+        'iit': { title: 'IIT — Interruption in Treatment', clients: m.artIit },
+        'rtt': { title: 'TX_RTT — Return to Treatment', clients: m.artRtt },
+        'ltfu': { title: 'LTFP / LTFU (>= 90 Days)', clients: m.artLtfu },
+        'trans_in': { title: 'Transfer In (Trans In)', clients: m.artTransIn },
+        'trans_out': { title: 'Transfer Out (Trans Out)', clients: m.artTransOut },
+        'tracking': { title: 'Clients Needing Tracking (Missed Days)', clients: m.artTracking },
+        'attended': { title: state.settings.attendedMode === 'exact' ? `Clients Attended To (${state.metadata.reportDateStr})` : 'Clients Attended To (Reporting Period)', clients: state.settings.attendedMode === 'exact' ? m.attendedExact : m.attendedPeriod },
+        'bled_no_vl': { title: 'Bled for VL — Pending / No Results', clients: m.bledNoResults },
+        'tb_coinf': { title: 'TB Co-Infected Clients', clients: m.tbClients },
+        'pbfw_curr': { title: 'PBFW Active on TX_CURR', clients: m.pbfwTxCurr },
+        'pbfw_hvl': { title: 'PBFW High Viral Load (>=1,000)', clients: m.pbfwHighVl },
+        'pbfw_supp': { title: 'PBFW Suppressed VL', clients: m.pbfwSuppressed },
+        'pbfw_drop': { title: 'PBFW Dropped from TX_CURR', clients: m.pbfwDropped },
+        'new_all': { title: 'All New Clients (<= 6 Months)', clients: m.newClients },
+        'new_2w': { title: 'New Clients: <= 2 Weeks (<15 Days)', clients: m.new2w },
+        'new_1m': { title: 'New Clients: 1 Month', clients: m.new1m },
+        'new_3m': { title: 'New Clients: 3 Months', clients: m.new3m },
+        'new_6m': { title: 'New Clients: 6 Months', clients: m.new6m },
+        'ret_6w': { title: 'AHF 6-Week Retention Cohort (<=42 Days on ART)', clients: m.cohort6w },
+        'ret_3w': { title: 'AHF 3-Week Retention Cohort (<=21 Days on ART)', clients: m.cohort3w },
+        'ret_2w': { title: 'AHF 2-Week Retention Cohort (<=14 Days on ART)', clients: m.cohort2w },
+        'ret_6m': { title: 'AHF 6-Month Retention Cohort (<=6 Months on ART)', clients: m.cohort6m },
+        'ret_diff': { title: 'AHF 6-Week Retained Clients (Dispensation Ahead of ART Start)', clients: m.ret6w },
+        'hvl_active': { title: 'High Viral Load (Active on TX_CURR)', clients: m.hvlActive },
+        'hvl_inactive': { title: 'High Viral Load (Not Active on TX_CURR)', clients: m.hvlInactive },
+        'due_vl': { title: 'Clients Due for Viral Load', clients: m.dueForVl },
+        'eac': { title: 'Clients Needing EAC (Unsuppressed VL)', clients: m.hvlActive },
+        'rem_7': { title: '7-Day Pharmacy Pick-Up Reminders', clients: m.rem7 },
+        'rem_3': { title: '3-Day Pharmacy Pick-Up Reminders', clients: m.rem3 },
+        'rem_1': { title: '1-Day Pharmacy Pick-Up Reminders', clients: m.rem1 },
+        'rem_0': { title: '0-Day Pharmacy Pick-Up (Today)', clients: m.rem0 },
+        'paed_curr': { title: 'Paediatrics (<15 Yrs) TX_CURR', clients: m.paedsTxCurr },
+        'paed_crit': { title: 'Critical Paediatrics (<= 5 Yrs)', clients: m.paedsCritical },
+        'paed_hvl': { title: 'Paediatrics High VL', clients: m.paeds.filter(c => c.isHighVl) },
+        'paed_pbfw': { title: 'Paediatrics PBFW', clients: m.paeds.filter(c => c.isPbfw) },
+        'adol_curr': { title: 'Adolescents (15–24 Yrs) TX_CURR', clients: m.adolTxCurr },
+        'adol_hvl': { title: 'Adolescents High VL', clients: m.adol.filter(c => c.isHighVl) },
+        'adol_drop': { title: 'Adolescents Dropped', clients: m.adol.filter(c => c.isDropped) },
+        'tpt_due': { title: 'Clients Due for TPT (3-Yr Cycle)', clients: m.tptDue },
+        'tpt_cov': { title: 'TPT Covered Clients', clients: m.tptCovered },
+        'cacx_due': { title: 'Clients Due for Cervical Cancer Screening', clients: m.cacxDue },
+        'cacx_elig': { title: 'Eligible Women for CaCx (>=25 Yrs, Non-Pregnant)', clients: m.cacxEligible },
+        'buchi_curr': { title: 'Buchi SDA Active TX_CURR', clients: m.buchiSda.filter(c => c.isTxCurr) },
+        'buchi_hvl': { title: 'Buchi SDA High VL', clients: m.buchiSda.filter(c => c.isHighVl) },
+        'buchi_drop': { title: 'Buchi SDA Dropped Clients', clients: m.buchiSda.filter(c => c.isDropped) }
+      };
+
+      document.querySelectorAll('[data-drawer-key]').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button') || e.target.closest('input') || e.target.closest('select')) return;
+          const k = card.getAttribute('data-drawer-key');
+          if (k === 'tx_new') {
+            state.txNewExpanded = !state.txNewExpanded;
+            if (!state.txNewExpanded && state.activeDrawer && (state.activeDrawer.key === 'tx_new_most_recent' || state.activeDrawer.key === 'tx_new_old')) {
+              state.activeDrawer = null;
+            }
+            renderMain();
+            return;
+          }
+          const info = map[k];
+          if (!info) return;
+          if (state.activeDrawer && state.activeDrawer.key === k) {
+            state.activeDrawer = null;
+          } else {
+            state.activeDrawer = { key: k, title: info.title, clients: info.clients };
+            state.drawerFilters.page = 1;
+          }
+          renderClientDrawer();
+          document.querySelectorAll('[data-drawer-key]').forEach(el => {
+            el.classList.toggle('active-card', state.activeDrawer && el.getAttribute('data-drawer-key') === state.activeDrawer.key);
+          });
+        });
+      });
+    }
+
+    // --- 1. UPLOAD VIEW ---
+    function renderUploadView(main) {
+      main.innerHTML = `
+        ${renderCategoryHeader('Data Ingestion & Source Upload', 'Upload SmartCare ART Register, PEPFAR MER QA/QI Report, and DISA Laboratory Extracts directly in your browser.')}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          ${uploadCard('art', 'SmartCare ART Register', 'Excel (.xlsx, .xls) or CSV', 'file-spreadsheet', 'blue', state.artClients.length)}
+          ${uploadCard('qaqi', 'PEPFAR MER QA/QI Report v1.1', 'Excel (.xlsx, .xls) or CSV', 'clipboard-check', 'emerald', state.qaqiClients.length)}
+          ${uploadCard('disa', 'DISA Laboratory Extract', 'Optional VL Lab Reconciliation', 'flask-conical', 'purple', state.disaRecords.length)}
+        </div>
+        <div class="card-3d p-5 mt-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="text-sm font-extrabold">Zero Built-In Sample Data Policy</div>
+            <p class="text-xs opacity-75 mt-0.5">All analytics, AHF benchmarks, and comparisons are computed 100% live from your uploaded registers.</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-upload-goto-dash" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow" style="background: var(--accent);">Open Dashboard Over-View</button>
+          </div>
+        </div>
+      `;
+
+      ['art', 'qaqi', 'disa'].forEach(type => {
+        const input = document.getElementById(`file-input-${type}`);
+        const prog = document.getElementById(`prog-wrap-${type}`);
+        const bar = document.getElementById(`prog-bar-${type}`);
+        const pct = document.getElementById(`prog-pct-${type}`);
+        input.addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          if (file) {
+            try {
+              await handleFileUpload(file, type, prog, bar, pct);
+            } catch (err) {
+              showToast(`Error parsing ${file.name}: ${err.message}`, 'error');
+            }
+          }
+        });
+      });
+
+      document.getElementById('btn-upload-goto-dash').addEventListener('click', () => {
+        state.activeNav = 'overview';
+        renderSidebarNav();
+        renderMain();
+      });
+      lucide.createIcons();
+    }
+
+    function uploadCard(type, title, desc, icon, tone, count) {
+      return `
+        <div class="card-3d p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <div class="w-11 h-11 rounded-xl flex items-center justify-center bg-${tone}-100 text-${tone}-700">
+                <i data-lucide="${icon}" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${count > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+                ${count > 0 ? fmtNum(count) + ' Loaded' : 'Not Loaded'}
+              </span>
+            </div>
+            <h3 class="text-sm font-extrabold mt-3">${title}</h3>
+            <p class="text-xs opacity-70 mt-1">${desc}</p>
+          </div>
+          <div class="mt-4">
+            <label for="file-input-${type}" class="block w-full text-center py-2.5 px-3 rounded-xl text-white text-xs font-bold cursor-pointer shadow hover:opacity-95 transition" style="background: var(--accent);">
+              Select ${title} File
+            </label>
+            <input id="file-input-${type}" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+            <div id="prog-wrap-${type}" class="hidden mt-3">
+              <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                <div id="prog-bar-${type}" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%;"></div>
+              </div>
+              <div id="prog-pct-${type}" class="text-[11px] font-bold mt-1 opacity-80">0%</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 2. DASHBOARD OVERVIEW ---
+    function renderOverview(main, m) {
+      const attMode = state.settings.attendedMode;
+      const attList = attMode === 'exact' ? m.attendedExact : m.attendedPeriod;
+      const vlCov = m.artTxCurr.length ? ((m.withVl.length / m.artTxCurr.length) * 100).toFixed(1) : '0.0';
+      const vlSupp = m.withVl.length ? ((m.suppressed.length / m.withVl.length) * 100).toFixed(1) : '0.0';
+
+      main.innerHTML = `
+        ${renderCategoryHeader('Dashboard Over-View', 'TX_CURR side-by-side comparison + active clinical indicators. Click any card to open its client drawer.',
+          `<button id="btn-toggle-attended" class="px-3 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">
+            Attended Mode: ${attMode === 'exact' ? 'Exact Report Date (' + state.metadata.reportDateStr + ')' : 'Entire Reporting Period'}
+          </button>`
+        )}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${renderKpiCard({ key: 'tx_curr', title: 'TX_CURR (Active on ART)', sub: 'Currently Active on Treatment', value: m.artTxCurr.length, value2: m.qTxCurr.length, label2: 'QA/QI MER', tone: 'emerald' })}
+          ${renderKpiCard({ key: 'tx_new', title: 'TX_NEW (QA/QI MER)', sub: 'Clients with TX_NEW = YES in QA/QI', value: m.qTxNew.length, value2: m.newClients.length, label2: 'ART <=6M', tone: 'blue' })}
+          ${renderKpiCard({ key: 'attended', title: 'Clients Attended To', sub: attMode === 'exact' ? `Exact Date: ${state.metadata.reportDateStr}` : 'Full Reporting Period', value: attList.length, tone: 'blue' })}
+          ${renderKpiCard({ key: 'hvl_active', title: 'High Viral Load (Active)', sub: 'VL >= 1,000 copies/mL', value: m.hvlActive.length, tone: 'red', urgent: m.hvlActive.length > 0 })}
+          ${renderKpiCard({ key: 'due_vl', title: 'Due for Viral Load', sub: '1-Yr Default / 3-Mo PBFW Rule', value: m.dueForVl.length, tone: 'amber', urgent: m.dueForVl.length > 0 })}
+          ${renderKpiCard({ key: 'inactive', title: 'Dropped / Inactive', sub: 'Not on TX_CURR', value: m.artInactive.length, tone: 'red', urgent: m.artInactive.length > 0 })}
+          ${renderKpiCard({ key: 'tx_ml', title: 'TX_ML (Mortality & Loss)', sub: 'No contact / pick-up >28 days', value: m.artTxMl.length, value2: m.qTxMl.length, label2: 'QA/QI MER', tone: 'red', urgent: m.artTxMl.length > 0 })}
+          ${renderKpiCard({ key: 'rtt', title: 'TX_RTT (Return to Treatment)', sub: 'Reactivated Clients', value: m.artRtt.length, value2: m.qTxRtt.length, label2: 'QA/QI MER', tone: 'blue' })}
+          ${renderKpiCard({ key: 'trans_in', title: 'Transfer In (Trans In)', sub: 'Incoming ART Transfers', value: m.artTransIn.length, value2: m.qTransIn.length, label2: 'QA/QI MER', tone: 'blue' })}
+          ${renderKpiCard({ key: 'trans_out', title: 'Transfer Out (Trans Out)', sub: 'Outgoing ART Transfers', value: m.artTransOut.length, value2: m.qTransOut.length, label2: 'QA/QI MER', tone: 'purple' })}
+          ${renderKpiCard({ key: 'bled_no_vl', title: 'Bled for VL, No Results', sub: 'Eligible >=6m awaiting VL result', value: m.bledNoResults.length, tone: 'amber', urgent: m.bledNoResults.length > 0 })}
+          ${renderKpiCard({ key: 'tb_coinf', title: 'TB Co-Infected Clients', sub: 'Active TX_CURR or Dropped w/ TB', value: m.tbClients.length, tone: 'purple' })}
+          ${renderKpiCard({ key: 'pbfw_curr', title: 'PBFW Active TX_CURR', sub: `VL Cov: ${vlCov}% | Supp: ${vlSupp}%`, value: m.pbfwTxCurr.length, value2: m.qPmtct.length, label2: 'QA/QI PMTCT', tone: 'emerald' })}
+        </div>
+        ${state.txNewExpanded ? `
+          <div class="drawer-panel card-3d mt-4 p-4">
+            ${renderCategoryHeader('TX_NEW Sub-Categories (QA/QI = YES)', 'Select Most Recent TX_NEW or Old TX_NEW to inspect the client list.')}
+            <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${renderKpiCard({ key: 'tx_new_most_recent', title: 'Most Recent TX_NEW', sub: 'QA/QI TX_NEW = YES with No ART Start Date', value: m.qTxNewMostRecent.length, tone: 'amber', urgent: m.qTxNewMostRecent.length > 0 })}
+              ${renderKpiCard({ key: 'tx_new_old', title: 'Old TX_NEW', sub: 'ART Start Date or Dispensation > ART Start within 6M prior to Report Date', value: m.qTxNewOld.length, tone: 'emerald' })}
+            </div>
+          </div>
+        ` : ''}
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+      document.getElementById('btn-toggle-attended').addEventListener('click', () => {
+        state.settings.attendedMode = state.settings.attendedMode === 'exact' ? 'period' : 'exact';
+        saveSettings();
+        renderMain();
+      });
+    }
+
+    // --- 3. TX CURR & COHORTS ---
+    function renderCohorts(main, m) {
+      main.innerHTML = `
+        ${renderCategoryHeader('TX_CURR & Treatment Cohorts', 'Active, Inactive, Dropped reasons (No Dispensation vs Missed >=28d), IIT, RTT, TX_ML, LTFP, and Tracking')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${renderKpiCard({ key: 'tx_curr', title: 'Active (TX_CURR)', sub: 'Strict IS ON TxCURR = YES', value: m.artTxCurr.length, tone: 'emerald' })}
+          ${renderKpiCard({ key: 'inactive', title: 'Inactive / Dropped', sub: 'IS ON TxCURR = NO', value: m.artInactive.length, tone: 'red', urgent: true })}
+          ${renderKpiCard({ key: 'no_disp', title: 'Reason: No ARV Dispensation', sub: 'Missing Disp Date w/ Regimen Start', value: m.artInactive.filter(c => c.noDispensation).length, tone: 'amber', urgent: true })}
+          ${renderKpiCard({ key: 'missed_28', title: 'Reason: Missed >= 28 Days', sub: 'Days Late >= 28', value: m.artInactive.filter(c => c.daysLate >= 28).length, tone: 'red', urgent: true })}
+          ${renderKpiCard({ key: 'iit', title: 'IIT (Interruption in Treatment)', sub: 'Missed >=28d (excl. Trans Out)', value: m.artIit.length, tone: 'red', urgent: true })}
+          ${renderKpiCard({ key: 'rtt', title: 'TX_RTT (Return to Treatment)', sub: 'Reactivated Clients', value: m.artRtt.length, tone: 'blue' })}
+          ${renderKpiCard({ key: 'tx_ml', title: 'TX_ML (Mortality & Loss)', sub: 'No contact >28 days', value: m.artTxMl.length, tone: 'red', urgent: true })}
+          ${renderKpiCard({ key: 'ltfu', title: 'LTFP / LTFU (>=90 Days)', sub: 'Long-Term Follow-Up Loss', value: m.artLtfu.length, tone: 'red' })}
+          ${renderKpiCard({ key: 'trans_in', title: 'TRANS_IN', sub: 'Transfers In', value: m.artTransIn.length, tone: 'blue' })}
+          ${renderKpiCard({ key: 'trans_out', title: 'TRANS_OUT', sub: 'Transfers Out', value: m.artTransOut.length, tone: 'purple' })}
+          ${renderKpiCard({ key: 'tracking', title: 'Clients Needing Tracking', sub: 'Active w/ Missed Days > 0', value: m.artTracking.length, tone: 'amber', urgent: m.artTracking.length > 0 })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 4. PBFW ---
+    function renderPbfw(main, m) {
+      main.innerHTML = `
+        ${renderCategoryHeader('Pregnant & Breastfeeding Women (PBFW)', '3-Month Viral Load monitoring exception applied automatically to all PBFW clients.')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${renderKpiCard({ key: 'pbfw_curr', title: 'PBFW Active TX_CURR', sub: 'Pregnant or Breastfeeding Active', value: m.pbfwTxCurr.length, tone: 'emerald' })}
+          ${renderKpiCard({ key: 'pbfw_hvl', title: 'PBFW High VL (>=1,000)', sub: 'Urgent EAC & 3-Mo Repeat VL', value: m.pbfwHighVl.length, tone: 'red', urgent: m.pbfwHighVl.length > 0 })}
+          ${renderKpiCard({ key: 'pbfw_supp', title: 'PBFW Suppressed VL', sub: 'VL < 1,000 copies/mL', value: m.pbfwSuppressed.length, tone: 'blue' })}
+          ${renderKpiCard({ key: 'pbfw_drop', title: 'PBFW Dropped from TX_CURR', sub: 'Priority Maternal Tracking', value: m.pbfwDropped.length, tone: 'red', urgent: m.pbfwDropped.length > 0 })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 5. NEW CLIENTS ON CARE ---
+    function renderNewClients(main, m) {
+      main.innerHTML = `
+        ${renderCategoryHeader('New Clients on Care (<= 6 Months)', 'First Viral Load due date calculated at 6 months post-ART start date per Zambia & WHO guidelines.')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          ${renderKpiCard({ key: 'new_all', title: 'All New Clients (<=6M)', sub: 'Total Initiated <= 6 Months', value: m.newClients.length, tone: 'blue' })}
+          ${renderKpiCard({ key: 'new_6m', title: '6 Months Cohort', sub: '91–185 Days on ART', value: m.new6m.length, tone: 'emerald' })}
+          ${renderKpiCard({ key: 'new_3m', title: '3 Months Cohort', sub: '31–90 Days on ART', value: m.new3m.length, tone: 'purple' })}
+          ${renderKpiCard({ key: 'new_1m', title: '1 Month Cohort', sub: '15–30 Days on ART', value: m.new1m.length, tone: 'amber' })}
+          ${renderKpiCard({ key: 'new_2w', title: '2 Weeks (<=14 Days)', sub: 'Early Retention Watch', value: m.new2w.length, tone: 'red' })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 6. BUCHI SDA FACILITY ---
+    function renderBuchiSda(main, m) {
+      if (!state.metadata.isBuchiMain) {
+        main.innerHTML = `<div class="card-3d p-6 text-center text-sm font-bold">Buchi SDA (2C/2D) rules are only activated when the uploaded facility is "Buchi Main Urban Health Centre".</div>`;
+        return;
+      }
+      main.innerHTML = `
+        ${renderCategoryHeader('Buchi SDA Facility (2C / 2D ART Numbers)', 'Filtered automatically from Buchi Main Urban Health Centre register.')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-3 gap-4">
+          ${renderKpiCard({ key: 'buchi_curr', title: 'Buchi SDA TX_CURR', sub: 'Active 2C / 2D Clients', value: m.buchiSda.filter(c => c.isTxCurr).length, tone: 'emerald' })}
+          ${renderKpiCard({ key: 'buchi_hvl', title: 'Buchi SDA High VL', sub: 'VL >= 1,000 copies/mL', value: m.buchiSda.filter(c => c.isHighVl).length, tone: 'red', urgent: true })}
+          ${renderKpiCard({ key: 'buchi_drop', title: 'Buchi SDA Dropped', sub: 'Inactive / Tracking Needed', value: m.buchiSda.filter(c => c.isDropped).length, tone: 'amber', urgent: true })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 7. ATTENTION CLIENTS ---
+    function renderAttention(main, m) {
+      main.innerHTML = `
+        ${renderCategoryHeader('Attention Clients — Actionable Clinical Triage', 'Grouped by urgent clinical or tracking action required.')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${renderKpiCard({ key: 'inactive', title: 'Dropped Clients', sub: 'Not on TX_CURR', value: m.artInactive.length, tone: 'red', urgent: m.artInactive.length > 0 })}
+          ${renderKpiCard({ key: 'tracking', title: 'Needing Tracking', sub: 'Active w/ Missed Days', value: m.artTracking.length, tone: 'amber', urgent: m.artTracking.length > 0 })}
+          ${renderKpiCard({ key: 'hvl_active', title: 'High VL Clients (EAC)', sub: 'Enhanced Adherence Counseling', value: m.hvlActive.length, tone: 'red', urgent: m.hvlActive.length > 0 })}
+          ${renderKpiCard({ key: 'due_vl', title: 'Due for VL', sub: 'Overdue or Due Now', value: m.dueForVl.length, tone: 'amber', urgent: m.dueForVl.length > 0 })}
+          ${renderKpiCard({ key: 'rem_1', title: 'Nearing Pick-Up (1-Day)', sub: 'Tomorrow Pharmacy Pick-Up', value: m.rem1.length, tone: 'blue' })}
+          ${renderKpiCard({ key: 'rem_0', title: 'Pick-Up Today (0-Day)', sub: 'Scheduled Today', value: m.rem0.length, tone: 'emerald' })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 8. REMINDERS 7-3-1-0 ---
+    function renderReminders(main, m) {
+      main.innerHTML = `
+        ${renderCategoryHeader('Pharmacy Pick-Up Reminders (7 - 3 - 1 - 0 Days)', 'Upcoming pharmacy pick-up reminder buckets relative to Reporting Date.')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${renderKpiCard({ key: 'rem_7', title: '7-Day Reminder', sub: 'Pick-Up in 7 Days', value: m.rem7.length, tone: 'blue' })}
+          ${renderKpiCard({ key: 'rem_3', title: '3-Day Reminder', sub: 'Pick-Up in 3 Days', value: m.rem3.length, tone: 'purple' })}
+          ${renderKpiCard({ key: 'rem_1', title: '1-Day Reminder', sub: 'Pick-Up Tomorrow', value: m.rem1.length, tone: 'amber' })}
+          ${renderKpiCard({ key: 'rem_0', title: '0-Day (Today)', sub: 'Actual Pick-Up Day', value: m.rem0.length, tone: 'emerald' })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 9 & 10. HIGH VIRAL LOAD ---
+    function renderHvl(main, m, activeOnly) {
+      const baseList = activeOnly ? m.hvlActive : m.hvlInactive;
+      const gt1y = baseList.filter(c => c.vlDaysAgo !== null && c.vlDaysAgo > 365);
+      const lt1y = baseList.filter(c => c.vlDaysAgo !== null && c.vlDaysAgo <= 365);
+      const baseline = baseList.filter(c => c.isBaselineHvl);
+      const routine = baseList.filter(c => !c.isBaselineHvl);
+
+      main.innerHTML = `
+        ${renderCategoryHeader(activeOnly ? 'High Viral Load (Active on TX_CURR)' : 'High Viral Load (Not Active on TX_CURR)', 'Separated into >1 Year vs <1 Year timeframes and Baseline vs Routine High VL.')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${renderKpiCard({ key: activeOnly ? 'hvl_active' : 'hvl_inactive', title: 'Total High VL (>=1,000)', sub: activeOnly ? 'Active on TX_CURR' : 'Not Active on TX_CURR', value: baseList.length, tone: 'red', urgent: baseList.length > 0 })}
+          ${renderKpiCard({ key: activeOnly ? 'hvl_active' : 'hvl_inactive', title: 'VL Date < 1 Year Ago', sub: 'Recent Unsuppressed VL', value: lt1y.length, tone: 'amber', urgent: lt1y.length > 0 })}
+          ${renderKpiCard({ key: activeOnly ? 'hvl_active' : 'hvl_inactive', title: 'VL Date > 1 Year Ago', sub: 'Overdue Repeat VL', value: gt1y.length, tone: 'red', urgent: gt1y.length > 0 })}
+          ${renderKpiCard({ key: activeOnly ? 'hvl_active' : 'hvl_inactive', title: 'Routine vs Baseline HVL', sub: `Baseline (near ART start): ${fmtNum(baseline.length)}`, value: routine.length, tone: 'purple' })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 11. PAEDIATRICS ---
+    function renderPaediatrics(main, m) {
+      main.innerHTML = `
+        ${renderCategoryHeader('Paediatrics (< 15 Years)', 'Includes Critical Paediatrics (<= 5 Years) and Paediatric High VL monitoring.')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${renderKpiCard({ key: 'paed_curr', title: 'Paediatrics TX_CURR', sub: 'Age < 15 Years Active', value: m.paedsTxCurr.length, tone: 'emerald' })}
+          ${renderKpiCard({ key: 'paed_crit', title: 'Critical Paeds (<= 5 Yrs)', sub: 'High-Priority Age <=5', value: m.paedsCritical.length, tone: 'purple' })}
+          ${renderKpiCard({ key: 'paed_hvl', title: 'Paeds High VL', sub: 'VL >= 1,000 copies/mL', value: m.paeds.filter(c => c.isHighVl).length, tone: 'red', urgent: true })}
+          ${renderKpiCard({ key: 'paed_pbfw', title: 'Paeds PBFW', sub: 'Young Mothers <15', value: m.paeds.filter(c => c.isPbfw).length, tone: 'blue' })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 12. ADOLESCENTS ---
+    function renderAdolescents(main, m) {
+      main.innerHTML = `
+        ${renderCategoryHeader('Adolescents (15 to 24 Years)', 'Adolescent TX_CURR, High VL, and Retention monitoring.')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-3 gap-4">
+          ${renderKpiCard({ key: 'adol_curr', title: 'Adolescents TX_CURR', sub: '15–24 Years Active', value: m.adolTxCurr.length, tone: 'emerald' })}
+          ${renderKpiCard({ key: 'adol_hvl', title: 'Adolescents High VL', sub: 'VL >= 1,000 copies/mL', value: m.adol.filter(c => c.isHighVl).length, tone: 'red', urgent: true })}
+          ${renderKpiCard({ key: 'adol_drop', title: 'Adolescents Dropped', sub: 'Not on TX_CURR', value: m.adol.filter(c => c.isDropped).length, tone: 'amber', urgent: true })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 13. AHF BENCHMARKS ---
+    function renderAhf(main, m) {
+      const pct = (num, den) => den ? ((num / den) * 100).toFixed(1) : '0.0';
+      const r6w = pct(m.ret6w.length, m.cohort6w.length);
+      const r3w = pct(m.ret3w.length, m.cohort3w.length);
+      const r2w = pct(m.ret2w.length, m.cohort2w.length);
+      const r6m = pct(m.ret6m.length, m.cohort6m.length);
+      const cacxCov = pct(m.cacxEligible.length - m.cacxDue.length, m.cacxEligible.length);
+
+      main.innerHTML = `
+        ${renderCategoryHeader('AHF Benchmarks (AIDS Healthcare Foundation)', '6-Week, 3-Week / 2-Week & 6-Month Retention Rates (RETAINED when Last Dispensation > ART Start Date)')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${renderKpiCard({ key: 'ret_6w', title: '6-Week Retention Rate', sub: `Started <=6 wks prior | ${r6w}% Retained`, value: m.ret6w.length, value2: m.cohort6w.length, label2: '6-Wk Cohort', tone: 'emerald', extraHtml: `<strong>${r6w}%</strong> retained (Dispensation &gt; ART Start)` })}
+          ${renderKpiCard({ key: 'ret_3w', title: '3-Week Retention Rate', sub: `Started <=3 wks prior | ${r3w}% Retained`, value: m.ret3w.length, value2: m.cohort3w.length, label2: '3-Wk Cohort', tone: 'blue', extraHtml: `<strong>${r3w}%</strong> (3-Wk) &nbsp;|&nbsp; 2-Wk (<=14d): <strong>${m.ret2w.length}/${m.cohort2w.length} (${r2w}%)</strong>` })}
+          ${renderKpiCard({ key: 'ret_6m', title: '6-Month Retention Rate', sub: `Started <=6 mos prior | ${r6m}% Retained`, value: m.ret6m.length, value2: m.cohort6m.length, label2: '6-Mo Cohort', tone: 'purple', extraHtml: `<strong>${r6m}%</strong> retained across 6-month cohort` })}
+          ${renderKpiCard({ key: 'ltfu', title: 'Missed Visits >= 90 Days', sub: 'AHF LTFU Benchmark', value: m.artLtfu.length, tone: 'red', urgent: m.artLtfu.length > 0 })}
+          ${renderKpiCard({ key: 'cacx_elig', title: 'CaCx Coverage (>=25 Yrs)', sub: `Coverage: ${cacxCov}% among eligible`, value: m.cacxEligible.length - m.cacxDue.length, value2: m.cacxEligible.length, label2: 'Eligible', tone: 'purple' })}
+          ${renderKpiCard({ key: 'hvl_active', title: 'Index Testing Priority (HVL)', sub: 'High VL Clients Needing Indexing', value: m.hvlActive.length, tone: 'amber', urgent: m.hvlActive.length > 0 })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 14. TPT CASCADE ---
+    function renderTpt(main, m) {
+      const cov = m.artTxCurr.length ? ((m.tptCovered.length / m.artTxCurr.length) * 100).toFixed(1) : '0.0';
+      main.innerHTML = `
+        ${renderCategoryHeader('TPT Cascade (TB Preventive Therapy)', '3-Year TPT cycle tracking and <=30 day approaching due alerts.')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 gap-4">
+          ${renderKpiCard({ key: 'tpt_cov', title: 'TPT Coverage', sub: `${cov}% of TX_CURR initiated/completed TPT`, value: m.tptCovered.length, tone: 'emerald' })}
+          ${renderKpiCard({ key: 'tpt_due', title: 'Due for TPT (<=30 Days)', sub: 'Eligible or Approaching 3-Yr Cycle', value: m.tptDue.length, tone: 'amber', urgent: m.tptDue.length > 0 })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 15. CERVICAL CANCER CASCADE ---
+    function renderCacx(main, m) {
+      main.innerHTML = `
+        ${renderCategoryHeader('Cervical Cancer (CaCx) Cascade', 'WHO screening eligibility for non-pregnant women aged 25+.')}
+        <div class="kpi-grid grid grid-cols-1 sm:grid-cols-2 gap-4">
+          ${renderKpiCard({ key: 'cacx_elig', title: 'Eligible Women (>=25 Yrs)', sub: 'Non-pregnant active TX_CURR', value: m.cacxEligible.length, tone: 'purple' })}
+          ${renderKpiCard({ key: 'cacx_due', title: 'Due for CaCx Screening', sub: 'Actionable Screening List', value: m.cacxDue.length, tone: 'amber', urgent: m.cacxDue.length > 0 })}
+        </div>
+        <div id="drawer-mount"></div>
+      `;
+      renderClientDrawer();
+    }
+
+    // --- 16. DATA VISUALIZATION (VIEWPORT-SIZED CHARTS + TX_NEW 6-MO TRENDS) ---
+    function renderVisualsView(main, m) {
+      main.innerHTML = `
+        ${renderCategoryHeader('Data Visualization Studio', 'Viewport-sized interactive 3D/2D clinical charts with PNG export.',
+          `
+            <select id="viz-category-sel" class="px-2.5 py-1 rounded-lg bg-white/90 text-slate-900 text-xs font-bold">
+              <option value="overview" ${state.vizCategory === 'overview' ? 'selected' : ''}>TX_CURR &amp; Cohort Breakdown</option>
+              <option value="tx_new" ${state.vizCategory === 'tx_new' ? 'selected' : ''}>TX_NEW 6-Month Enrollment Trends</option>
+              <option value="tx_new_sex" ${state.vizCategory === 'tx_new_sex' ? 'selected' : ''}>New Clients (&le;6M Prior to Report Date) by Month &amp; Sex</option>
+              <option value="vl" ${state.vizCategory === 'vl' ? 'selected' : ''}>Viral Load Suppression &amp; High VL</option>
+              <option value="age_sex" ${state.vizCategory === 'age_sex' ? 'selected' : ''}>Age &amp; Sex Disaggregation</option>
+              <option value="mmd" ${state.vizCategory === 'mmd' ? 'selected' : ''}>Multi-Month Dispensing (MMD)</option>
+            </select>
+            <select id="viz-type-sel" class="px-2.5 py-1 rounded-lg bg-white/90 text-slate-900 text-xs font-bold">
+              <option value="bar" ${state.vizChartType === 'bar' ? 'selected' : ''}>Bar Chart</option>
+              <option value="line" ${state.vizChartType === 'line' ? 'selected' : ''}>Line Graph</option>
+              <option value="doughnut" ${state.vizChartType === 'doughnut' ? 'selected' : ''}>Donut Chart</option>
+              <option value="pie" ${state.vizChartType === 'pie' ? 'selected' : ''}>Pie Chart</option>
+              <option value="polarArea" ${state.vizChartType === 'polarArea' ? 'selected' : ''}>Polar Area Chart</option>
+              <option value="radar" ${state.vizChartType === 'radar' ? 'selected' : ''}>Radar Chart</option>
+              <option value="horizontalBar" ${state.vizChartType === 'horizontalBar' ? 'selected' : ''}>Horizontal Bar</option>
+              <option value="stackedBar" ${state.vizChartType === 'stackedBar' ? 'selected' : ''}>Stacked Bar (Sex/Age)</option>
+            </select>
+            <button id="btn-viz-mode-toggle" class="px-2.5 py-1 rounded-lg bg-white/25 hover:bg-white/35 text-xs font-bold">${state.settings.vizMode === '3d' ? '3D Mode: ON' : '2D Mode'}</button>
+            <button id="btn-viz-export-png" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">Export PNG</button>
+          `
+        )}
+        <div class="card-3d p-4">
+          <div class="chart-viewport-box">
+            <canvas id="main-viz-canvas"></canvas>
+          </div>
+          <div id="viz-extra-table" class="mt-4"></div>
+        </div>
+      `;
+
+      const ctx = document.getElementById('main-viz-canvas').getContext('2d');
+      if (state.chartInstance) state.chartInstance.destroy();
+
+      let labels = [], datasets = [];
+      const palette = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899'];
+
+      if (state.vizCategory === 'tx_new' || state.vizCategory === 'tx_new_sex') {
+        // Group new clients by Month (YYYY-MM) & Sex
+        const monthMap = new Map();
+        m.newClients.forEach(c => {
+          if (!c.artStartDate) return;
+          const k = `${c.artStartDate.getFullYear()}-${String(c.artStartDate.getMonth() + 1).padStart(2, '0')}`;
+          if (!monthMap.has(k)) monthMap.set(k, { M: 0, F: 0 });
+          const entry = monthMap.get(k);
+          if (c.sex === 'M') entry.M++;
+          else entry.F++;
+        });
+        const sortedKeys = [...monthMap.keys()].sort().slice(-6);
+        labels = sortedKeys;
+        if (state.vizCategory === 'tx_new_sex' || state.vizChartType === 'stackedBar') {
+          datasets = [
+            { label: 'Male (Started ART <=6M)', data: sortedKeys.map(k => monthMap.get(k).M), backgroundColor: '#2563eb', borderColor: '#2563eb', borderRadius: 6, tension: 0.3 },
+            { label: 'Female (Started ART <=6M)', data: sortedKeys.map(k => monthMap.get(k).F), backgroundColor: '#ec4899', borderColor: '#ec4899', borderRadius: 6, tension: 0.3 }
+          ];
+          const extra = document.getElementById('viz-extra-table');
+          if (extra) {
+            extra.innerHTML = `
+              <h4 class="text-xs font-extrabold uppercase tracking-wider mb-2">New Clients Started ART in 6 Months Prior to Reporting Date (${esc(state.metadata.reportDateStr)}) — By Month &amp; Sex</h4>
+              <div class="overflow-x-auto rounded-xl border" style="border-color: var(--border-color);">
+                <table class="sticky-table w-full text-xs">
+                  <thead><tr><th>Month</th><th>Male</th><th>Female</th><th>Total New Clients</th></tr></thead>
+                  <tbody>
+                    ${sortedKeys.map(k => {
+                      const e = monthMap.get(k);
+                      return `<tr><td class="font-bold">${esc(k)}</td><td>${fmtNum(e.M)}</td><td>${fmtNum(e.F)}</td><td class="font-extrabold">${fmtNum(e.M + e.F)}</td></tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+        } else {
+          datasets = [{ label: 'TX_NEW Enrollments', data: sortedKeys.map(k => monthMap.get(k).M + monthMap.get(k).F), backgroundColor: palette, borderColor: '#2563eb', borderWidth: 2, tension: 0.35 }];
+        }
+      } else if (state.vizCategory === 'vl') {
+        labels = ['Suppressed (<400)', 'Elevated (400–999)', 'High VL (>=1,000)', 'No VL Result'];
+        const supp = m.artTxCurr.filter(c => c.hasVl && c.vlNum < 400).length;
+        const elev = m.artTxCurr.filter(c => c.isElevatedVl).length;
+        const hvl = m.hvlActive.length;
+        const novl = m.artTxCurr.length - m.withVl.length;
+        datasets = [{ label: 'Viral Load Status (TX_CURR)', data: [supp, elev, hvl, novl], backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#64748b'], borderRadius: 8 }];
+      } else if (state.vizCategory === 'mmd') {
+        const m6 = state.artClients.filter(c => c.mmdRaw === '6 MMD').length;
+        const m3 = state.artClients.filter(c => c.mmdRaw === '3 MMD').length;
+        const notM = state.artClients.filter(c => c.mmdRaw === 'NOT MMD').length;
+        labels = ['6 MMD', '3 MMD', 'NOT MMD'];
+        datasets = [{ label: 'Multi-Month Dispensing', data: [m6, m3, notM], backgroundColor: ['#10b981', '#3b82f6', '#f59e0b'], borderRadius: 8 }];
+      } else if (state.vizCategory === 'age_sex') {
+        labels = ['Paeds (<15)', 'Adolescents (15-24)', 'Adults (25+)'];
+        const males = [m.paeds.filter(c => c.sex === 'M').length, m.adol.filter(c => c.sex === 'M').length, state.artClients.filter(c => !c.isPaed && !c.isAdolescent && c.sex === 'M').length];
+        const females = [m.paeds.filter(c => c.sex === 'F').length, m.adol.filter(c => c.sex === 'F').length, state.artClients.filter(c => !c.isPaed && !c.isAdolescent && c.sex === 'F').length];
+        datasets = [
+          { label: 'Male', data: males, backgroundColor: '#2563eb', borderRadius: 6 },
+          { label: 'Female', data: females, backgroundColor: '#ec4899', borderRadius: 6 }
+        ];
+      } else {
+        labels = ['TX_CURR', 'Dropped', 'TX_ML', 'TX_RTT', 'PBFW', 'High VL', 'Due for VL'];
+        datasets = [{ label: 'Clinical Cohort Counts', data: [m.artTxCurr.length, m.artInactive.length, m.artTxMl.length, m.artRtt.length, m.pbfwTxCurr.length, m.hvlActive.length, m.dueForVl.length], backgroundColor: palette, borderRadius: 8 }];
+      }
+
+      const rawType = state.vizChartType;
+      const chartJsType = (rawType === 'horizontalBar' || rawType === 'stackedBar') ? 'bar' : rawType;
+      const isStacked = rawType === 'stackedBar';
+
+      const chart3dPlugin = {
+        id: 'chart3dDepth',
+        beforeDatasetDraw(chart) {
+          if (state.settings.vizMode !== '3d') return;
+          const c = chart.ctx;
+          c.save();
+          c.shadowColor = 'rgba(15, 23, 42, 0.35)';
+          c.shadowBlur = 14;
+          c.shadowOffsetX = 6;
+          c.shadowOffsetY = 8;
+        },
+        afterDatasetDraw(chart) {
+          if (state.settings.vizMode !== '3d') return;
+          chart.ctx.restore();
+        }
+      };
+
+      state.chartInstance = new Chart(ctx, {
+        plugins: [chart3dPlugin],
+        type: chartJsType,
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: rawType === 'horizontalBar' ? 'y' : 'x',
+          plugins: {
+            legend: { position: 'top', labels: { font: { weight: 'bold', size: 12 } } }
+          },
+          scales: ['bar', 'line'].includes(chartJsType) ? {
+            x: { stacked: isStacked },
+            y: { stacked: isStacked, beginAtZero: true }
+          } : {}
+        }
+      });
+
+      document.getElementById('btn-viz-mode-toggle').addEventListener('click', () => {
+        state.settings.vizMode = state.settings.vizMode === '3d' ? '2d' : '3d';
+        saveSettings();
+        renderMain();
+      });
+      document.getElementById('viz-category-sel').addEventListener('change', (e) => { state.vizCategory = e.target.value; renderMain(); });
+      document.getElementById('viz-type-sel').addEventListener('change', (e) => { state.vizChartType = e.target.value; renderMain(); });
+      document.getElementById('btn-viz-export-png').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = document.getElementById('main-viz-canvas').toDataURL('image/png');
+        a.download = `SmartCare_Chart_${state.vizCategory}.png`;
+        a.click();
+      });
+    }
+
+    // --- 17. DATA COMPARISONS & AUDITING (INTERACTIVE) ---
+    function renderComparisonsView(main, m) {
+      const allDiscrepancies = computeDiscrepancies();
+      const params = [
+        { k: 'TX_CURR', art: m.artTxCurr.length, qaqi: m.qTxCurr.length },
+        { k: 'TX_NEW', art: m.newClients.length, qaqi: m.qTxNew.length },
+        { k: 'TX_ML', art: m.artTxMl.length, qaqi: m.qTxMl.length },
+        { k: 'TX_RTT', art: m.artRtt.length, qaqi: m.qTxRtt.length },
+        { k: 'PBFW / PMTCT_ART', art: m.pbfwTxCurr.length, qaqi: m.qPmtct.length },
+        { k: 'Adolescents (15–24)', art: m.adolTxCurr.length, qaqi: m.qAdol.length },
+        { k: 'TRANS_IN', art: m.artTransIn.length, qaqi: m.qTransIn.length },
+        { k: 'TRANS_OUT', art: m.artTransOut.length, qaqi: m.qTransOut.length },
+        { k: 'VL Suppressed', art: m.suppressed.length, qaqi: m.qPvlsNum.length }
+      ];
+
+      const activeParams = state.compParam === 'ALL' ? params : params.filter(p => p.k === state.compParam);
+      const q = (state.compSearch || '').trim().toLowerCase();
+      const filteredDisc = allDiscrepancies.filter(d => {
+        if (state.compDiscType !== 'all' && d.type !== state.compDiscType) return false;
+        if (q && !(`${d.nupn} ${d.name} ${d.field} ${d.recommendation}`.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      main.innerHTML = `
+        ${renderCategoryHeader('Data Comparisons & Exact Discrepancy Auditing', 'Interactive side-by-side ART Register vs PEPFAR MER QA/QI comparison. Click any indicator or discrepancy row to inspect.',
+          `
+            <select id="comp-param-sel" class="px-2.5 py-1 rounded-lg bg-white/90 text-slate-900 text-xs font-bold">
+              <option value="ALL" ${state.compParam === 'ALL' ? 'selected' : ''}>All Indicators</option>
+              ${params.map(p => `<option value="${esc(p.k)}" ${state.compParam === p.k ? 'selected' : ''}>${esc(p.k)}</option>`).join('')}
+            </select>
+            <button id="btn-comp-export-csv" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">Export Discrepancies CSV</button>
+          `
+        )}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+          <div class="card-3d p-4">
+            <h3 class="text-sm font-extrabold mb-3">Indicator Comparison Table (Click Row to Focus)</h3>
+            <table class="sticky-table w-full text-xs">
+              <thead><tr><th>Indicator</th><th>ART Register</th><th>QA/QI MER</th><th>Variance</th></tr></thead>
+              <tbody>
+                ${params.map(p => {
+                  const diff = p.art - p.qaqi;
+                  const isSel = state.compParam === p.k;
+                  return `<tr class="cursor-pointer ${isSel ? 'bg-blue-50 dark:bg-blue-900/30' : ''}" data-comp-row="${esc(p.k)}"><td class="font-bold">${p.k}</td><td>${fmtNum(p.art)}</td><td>${fmtNum(p.qaqi)}</td><td class="font-extrabold ${diff !== 0 ? 'text-rose-600' : 'text-emerald-600'}">${diff > 0 ? '+' : ''}${fmtNum(diff)}</td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="card-3d p-4">
+            <h3 class="text-sm font-extrabold mb-2">Visual Comparison Chart (${esc(state.compParam === 'ALL' ? 'All Indicators' : state.compParam)})</h3>
+            <div class="relative h-72"><canvas id="comp-viz-canvas"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card-3d p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-extrabold">Exact Record Discrepancies &amp; Actionable Recommendations (${fmtNum(filteredDisc.length)} of ${fmtNum(allDiscrepancies.length)})</h3>
+            <div class="flex flex-wrap gap-2">
+              <input id="comp-search-input" type="text" value="${esc(state.compSearch)}" placeholder="Search NUPN, Name, Field..." class="px-3 py-1 rounded-lg border text-xs outline-none" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);" />
+              <select id="comp-disc-type" class="px-2.5 py-1 rounded-lg border text-xs font-semibold" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                <option value="all" ${state.compDiscType === 'all' ? 'selected' : ''}>All Discrepancy Types</option>
+                <option value="Modified Field Value" ${state.compDiscType === 'Modified Field Value' ? 'selected' : ''}>Modified Field Value</option>
+                <option value="Removed / Missing in QA/QI" ${state.compDiscType === 'Removed / Missing in QA/QI' ? 'selected' : ''}>Removed / Missing in QA/QI</option>
+                <option value="Added / Only in QA/QI" ${state.compDiscType === 'Added / Only in QA/QI' ? 'selected' : ''}>Added / Only in QA/QI</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-scroll-wrap">
+            <table class="sticky-table w-full">
+              <thead>
+                <tr><th>NUPN</th><th>Client Name</th><th>Discrepancy Type</th><th>Field</th><th>ART Register</th><th>QA/QI MER</th><th>Actionable Recommendation</th></tr>
+              </thead>
+              <tbody>
+                ${filteredDisc.slice(0, 150).map(d => `
+                  <tr class="cursor-pointer" data-disc-nupn="${esc(d.nupn)}">
+                    <td class="font-mono text-xs">${esc(d.nupn)}</td>
+                    <td class="font-semibold">${esc(d.name)}</td>
+                    <td><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${d.type.includes('Added') ? 'bg-blue-100 text-blue-800' : (d.type.includes('Removed') ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')}">${esc(d.type)}</span></td>
+                    <td class="font-semibold">${esc(d.field)}</td>
+                    <td>${esc(d.artVal)}</td>
+                    <td>${esc(d.qaqiVal)}</td>
+                    <td class="text-xs">${esc(d.recommendation)}</td>
+                  </tr>
+                `).join('')}
+                ${filteredDisc.length === 0 ? `<tr><td colspan="7" class="text-center py-6 opacity-65">No matching discrepancies found. Upload both ART Register and QA/QI Report to run record-level auditing.</td></tr>` : ''}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const ctx = document.getElementById('comp-viz-canvas').getContext('2d');
+      if (state.compChartInstance) state.compChartInstance.destroy();
+      state.compChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: activeParams.map(p => p.k),
+          datasets: [
+            { label: 'ART Register', data: activeParams.map(p => p.art), backgroundColor: '#2563eb', borderRadius: 5 },
+            { label: 'QA/QI MER', data: activeParams.map(p => p.qaqi), backgroundColor: '#10b981', borderRadius: 5 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+
+      document.getElementById('comp-param-sel').addEventListener('change', (e) => { state.compParam = e.target.value; renderMain(); });
+      document.getElementById('comp-disc-type').addEventListener('change', (e) => { state.compDiscType = e.target.value; renderMain(); });
+      const compSearch = document.getElementById('comp-search-input');
+      compSearch.addEventListener('input', (e) => {
+        state.compSearch = e.target.value;
+        renderMain();
+        const ag = document.getElementById('comp-search-input');
+        if (ag) { ag.focus(); ag.setSelectionRange(state.compSearch.length, state.compSearch.length); }
+      });
+
+      document.querySelectorAll('tr[data-comp-row]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const k = tr.getAttribute('data-comp-row');
+          state.compParam = (state.compParam === k) ? 'ALL' : k;
+          renderMain();
+        });
+      });
+
+      document.querySelectorAll('tr[data-disc-nupn]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const nupn = tr.getAttribute('data-disc-nupn');
+          const clientDiscs = allDiscrepancies.filter(x => x.nupn === nupn);
+          openDiscrepancyModal(nupn, clientDiscs);
+        });
+      });
+
+      document.getElementById('btn-comp-export-csv').addEventListener('click', () => {
+        if (!filteredDisc.length) return showToast('No discrepancies to export.', 'warn');
+        const ws = XLSX.utils.json_to_sheet(filteredDisc);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Discrepancies');
+        XLSX.writeFile(wb, `SmartCare_Discrepancies_${Date.now()}.csv`);
+        showToast(`Exported ${fmtNum(filteredDisc.length)} discrepancies to CSV`, 'success');
+      });
+    }
+
+    // --- 18. AI CLINICAL ADVISOR ---
+    function renderAiAdvisorView(main, m) {
+      const vlCov = m.artTxCurr.length ? ((m.withVl.length / m.artTxCurr.length) * 100).toFixed(1) : '0.0';
+      const vlSupp = m.withVl.length ? ((m.suppressed.length / m.withVl.length) * 100).toFixed(1) : '0.0';
+
+      main.innerHTML = `
+        ${renderCategoryHeader('AI Clinical Advisor (Zambia National HIV/AIDS & WHO Guidelines)', 'Grounded in your live uploaded facility metrics with configurable open-source LLM endpoint.')}
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card-3d p-4 space-y-3">
+            <h3 class="text-sm font-extrabold">Automated QI Briefing</h3>
+            <div class="text-xs space-y-2 leading-relaxed">
+              <p><strong>Facility:</strong> ${esc(state.metadata.facility)} (${fmtNum(m.artTxCurr.length)} TX_CURR)</p>
+              <p><strong>VL Coverage:</strong> ${vlCov}% &nbsp;|&nbsp; <strong>VL Suppression:</strong> ${vlSupp}%</p>
+              <p><strong>Priority Actions:</strong></p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li>Initiate Enhanced Adherence Counseling (EAC) for <strong>${fmtNum(m.hvlActive.length)}</strong> active High VL clients.</li>
+                <li>Trace <strong>${fmtNum(m.artTxMl.length)}</strong> TX_ML clients (&gt;28d missed) and <strong>${fmtNum(m.artTracking.length)}</strong> active late clients.</li>
+                <li>Enforce 3-month VL rule for <strong>${fmtNum(m.pbfwTxCurr.length)}</strong> PBFW clients and 6-month initial VL for <strong>${fmtNum(m.newClients.length)}</strong> new clients.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card-3d p-4 lg:col-span-2 flex flex-col">
+            <div id="ai-chat-log" class="flex-1 min-h-[260px] max-h-[380px] overflow-y-auto space-y-2.5 p-3 rounded-xl mb-3" style="background: var(--bg-surface-2);">
+              ${state.aiMessages.length === 0 ? `<div class="text-xs opacity-70">Ask a clinical or programmatic question (e.g. "What should we prioritize for our ${fmtNum(m.hvlActive.length)} High VL clients under Zambia guidelines?").</div>` :
+                state.aiMessages.map(msg => `<div class="p-2.5 rounded-xl text-xs ${msg.role === 'user' ? 'bg-blue-600 text-white ml-10' : 'bg-white dark:bg-slate-800 border mr-10'}">${esc(msg.text)}</div>`).join('')
+              }
+            </div>
+            <div class="flex gap-2">
+              <input id="ai-prompt-input" type="text" placeholder="Ask AI Clinical Advisor..." class="flex-1 px-3 py-2 rounded-xl border text-xs outline-none" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);" />
+              <button id="btn-ai-send" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow" style="background: var(--accent);">Ask Advisor</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-ai-send').addEventListener('click', () => {
+        const inp = document.getElementById('ai-prompt-input');
+        const q = inp.value.trim();
+        if (!q) return;
+        state.aiMessages.push({ role: 'user', text: q });
+        const reply = `Based on Zambia Consolidated HIV Guidelines & WHO standards for ${state.metadata.facility}: You currently have ${fmtNum(m.artTxCurr.length)} TX_CURR, ${fmtNum(m.hvlActive.length)} active High VL (>=1,000 cp/mL) requiring 3-session EAC and repeat VL after 3 months, ${fmtNum(m.dueForVl.length)} clients due for VL (12-mo default / 3-mo PBFW), and ${fmtNum(m.cacxDue.length)} women due for CaCx screening.`;
+        state.aiMessages.push({ role: 'assistant', text: reply });
+        renderMain();
+      });
+    }
+
+    // --- 19. SETTINGS & CUSTOMIZATION ---
+    function renderSettingsView(main) {
+      const s = state.settings;
+      main.innerHTML = `
+        ${renderCategoryHeader('Settings & Visual Customization', '16 3D Themes, 16 View Types, Category Header Gradients, Marquee Ribbon Controls & Column Visibility',
+          `<button id="btn-settings-reset" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Reset to Default</button>`
+        )}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Themes & View Types -->
+          <div class="card-3d p-5 space-y-4">
+            <h3 class="text-sm font-extrabold border-b pb-2" style="border-color: var(--border-color);">Theme &amp; View Engine</h3>
+            <div>
+              <label class="block text-xs font-bold mb-1">3D Theme (${THEMES.length} Available)</label>
+              <select id="set-theme" class="w-full px-3 py-2 rounded-xl border text-xs font-semibold" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                ${THEMES.map(t => `<option value="${t.id}" ${s.themeId === t.id ? 'selected' : ''}>${t.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">View Type (${VIEW_TYPES.length} Available)</label>
+              <select id="set-view-type" class="w-full px-3 py-2 rounded-xl border text-xs font-semibold" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                ${VIEW_TYPES.map(v => `<option value="${v.id}" ${s.viewTypeId === v.id ? 'selected' : ''}>${v.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold mb-1">Font Family</label>
+                <select id="set-font-family" class="w-full px-2 py-1.5 rounded-lg border text-xs" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                  ${FONT_FAMILIES.map(f => `<option value="${esc(f.id)}" ${s.fontFamily === f.id ? 'selected' : ''}>${f.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1">Font Size (${s.fontSize}px)</label>
+                <input id="set-font-size" type="range" min="12" max="18" value="${s.fontSize}" class="w-full" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1">Font Style</label>
+                <select id="set-font-style" class="w-full px-2 py-1.5 rounded-lg border text-xs" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                  <option value="normal" ${s.fontStyle === 'normal' ? 'selected' : ''}>Normal</option>
+                  <option value="italic" ${s.fontStyle === 'italic' ? 'selected' : ''}>Italic</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Header Gradient & Marquee Ribbon Controls -->
+          <div class="card-3d p-5 space-y-4">
+            <h3 class="text-sm font-extrabold border-b pb-2" style="border-color: var(--border-color);">Category Header &amp; Marquee Ribbon</h3>
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold">Custom Category Header Gradient</label>
+              <input id="set-custom-header" type="checkbox" ${s.customHeaderColors ? 'checked' : ''} class="w-4 h-4" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-[11px] font-semibold mb-1">Gradient Start</label><input id="set-grad-start" type="color" value="${s.headerGradStart}" class="w-full h-9 rounded-lg cursor-pointer" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Gradient End</label><input id="set-grad-end" type="color" value="${s.headerGradEnd}" class="w-full h-9 rounded-lg cursor-pointer" /></div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t" style="border-color: var(--border-color);">
+              <label class="text-xs font-bold">Custom Client List Header Ribbon Color</label>
+              <input id="set-custom-tablehead" type="checkbox" ${s.customTableHeadColors ? 'checked' : ''} class="w-4 h-4" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-[11px] font-semibold mb-1">Ribbon Start</label><input id="set-tablehead-start" type="color" value="${s.tableHeadStart}" class="w-full h-9 rounded-lg cursor-pointer" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Ribbon End</label><input id="set-tablehead-end" type="color" value="${s.tableHeadEnd}" class="w-full h-9 rounded-lg cursor-pointer" /></div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t" style="border-color: var(--border-color);">
+              <label class="text-xs font-bold">Custom Marquee Ribbon Colors</label>
+              <input id="set-custom-marquee" type="checkbox" ${s.customMarqueeColors ? 'checked' : ''} class="w-4 h-4" />
+            </div>
+            <div class="grid grid-cols-3 gap-3 items-center">
+              <div><label class="block text-[11px] font-semibold mb-1">Ribbon Fill</label><input id="set-marquee-bg" type="color" value="${s.marqueeBg}" class="w-full h-9 rounded-lg cursor-pointer" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Text Color</label><input id="set-marquee-text" type="color" value="${s.marqueeText}" class="w-full h-9 rounded-lg cursor-pointer" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Scroll Speed (${s.marqueeSpeed}s)</label><input id="set-marquee-speed" type="range" min="10" max="70" value="${s.marqueeSpeed}" class="w-full" /></div>
+            </div>
+          </div>
+
+          <!-- Alerts & Clinical Toggles -->
+          <div class="card-3d p-5 space-y-3">
+            <h3 class="text-sm font-extrabold border-b pb-2" style="border-color: var(--border-color);">Attention Alerts &amp; Clinical Toggles</h3>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">Blinking Attention Indicators</span>
+              <input id="set-blink-alerts" type="checkbox" ${s.blinkingAlerts ? 'checked' : ''} class="w-4 h-4" />
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">Attention Indicator Style</span>
+              <select id="set-alert-style" class="px-2.5 py-1 rounded-lg border text-xs" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                <option value="ribbon" ${s.alertStyle === 'ribbon' ? 'selected' : ''}>Larger Ribbon</option>
+                <option value="dot" ${s.alertStyle === 'dot' ? 'selected' : ''}>Small Blinking Dot</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">Clients Attended To Default</span>
+              <select id="set-attended-mode" class="px-2.5 py-1 rounded-lg border text-xs" style="background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-color);">
+                <option value="exact" ${s.attendedMode === 'exact' ? 'selected' : ''}>Exact Reporting Date</option>
+                <option value="period" ${s.attendedMode === 'period' ? 'selected' : ''}>Entire Reporting Period</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Line List Column Customizer -->
+          <div class="card-3d p-5">
+            <h3 class="text-sm font-extrabold border-b pb-2 mb-3" style="border-color: var(--border-color);">Interactive Line List Column Customizer</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              ${ALL_LINE_COLUMNS.map(col => `
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" class="col-toggle-cb" data-col-key="${col.key}" ${s.visibleCols[col.key] !== false ? 'checked' : ''} />
+                  <span class="truncate">${esc(col.label)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('change', fn); };
+      bind('set-theme', (e) => { s.themeId = e.target.value; applyThemeAndSettings(); renderMain(); });
+      bind('set-view-type', (e) => { s.viewTypeId = e.target.value; applyThemeAndSettings(); renderMain(); });
+      bind('set-font-family', (e) => { s.fontFamily = e.target.value; applyThemeAndSettings(); });
+      bind('set-font-size', (e) => { s.fontSize = parseInt(e.target.value, 10); applyThemeAndSettings(); renderMain(); });
+      bind('set-font-style', (e) => { s.fontStyle = e.target.value; applyThemeAndSettings(); });
+      bind('set-custom-header', (e) => { s.customHeaderColors = e.target.checked; applyThemeAndSettings(); renderMain(); });
+      bind('set-grad-start', (e) => { s.headerGradStart = e.target.value; s.customHeaderColors = true; applyThemeAndSettings(); renderMain(); });
+      bind('set-grad-end', (e) => { s.headerGradEnd = e.target.value; s.customHeaderColors = true; applyThemeAndSettings(); renderMain(); });
+      bind('set-custom-tablehead', (e) => { s.customTableHeadColors = e.target.checked; applyThemeAndSettings(); renderMain(); });
+      bind('set-tablehead-start', (e) => { s.tableHeadStart = e.target.value; s.customTableHeadColors = true; applyThemeAndSettings(); renderMain(); });
+      bind('set-tablehead-end', (e) => { s.tableHeadEnd = e.target.value; s.customTableHeadColors = true; applyThemeAndSettings(); renderMain(); });
+      bind('set-custom-marquee', (e) => { s.customMarqueeColors = e.target.checked; applyThemeAndSettings(); renderMain(); });
+      bind('set-marquee-bg', (e) => { s.marqueeBg = e.target.value; s.customMarqueeColors = true; applyThemeAndSettings(); });
+      bind('set-marquee-text', (e) => { s.marqueeText = e.target.value; s.customMarqueeColors = true; applyThemeAndSettings(); });
+      bind('set-marquee-speed', (e) => { s.marqueeSpeed = parseInt(e.target.value, 10); applyThemeAndSettings(); renderMain(); });
+      bind('set-blink-alerts', (e) => { s.blinkingAlerts = e.target.checked; saveSettings(); renderSidebarNav(); });
+      bind('set-alert-style', (e) => { s.alertStyle = e.target.value; saveSettings(); renderSidebarNav(); });
+      bind('set-attended-mode', (e) => { s.attendedMode = e.target.value; saveSettings(); });
+
+      document.querySelectorAll('.col-toggle-cb').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          s.visibleCols[cb.getAttribute('data-col-key')] = e.target.checked;
+          saveSettings();
+        });
+      });
+
+      document.getElementById('btn-settings-reset').addEventListener('click', () => {
+        state.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+        applyThemeAndSettings();
+        renderSidebarNav();
+        renderMain();
+        showToast('Settings reset to default (3D Dimensional Light)', 'info');
+      });
+    }
+
+    // =========================================================================
+    // 11. SIDEBAR & GLOBAL WIRING
+    // =========================================================================
+    function renderSidebarNav() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = NAV_ITEMS.filter(item => !item.buchiOnly || state.metadata.isBuchiMain).map(item => `
+        <div class="nav-item ${state.activeNav === item.id ? 'active' : ''}" data-nav-id="${item.id}" title="${esc(item.label)}">
+          <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-hide-collapsed truncate flex-1">${esc(item.label)}</span>
+          ${item.attention && state.settings.blinkingAlerts ? `<span class="sidebar-hide-collapsed attention-dot"></span>` : ''}
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.nav-item').forEach(el => {
+        el.addEventListener('click', () => {
+          state.activeNav = el.getAttribute('data-nav-id');
+          state.activeDrawer = null;
+          state.lineListFullscreen = false;
+          renderSidebarNav();
+          renderMain();
+        });
+      });
+      lucide.createIcons();
+    }
+
+    function initApp() {
+      // Populate Header Theme Select
+      const hSel = document.getElementById('header-theme-select');
+      hSel.innerHTML = THEMES.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      hSel.addEventListener('change', (e) => {
+        state.settings.themeId = e.target.value;
+        applyThemeAndSettings();
+        renderMain();
+      });
+
+      // Dark/Light Quick Toggle
+      document.getElementById('btn-header-dark').addEventListener('click', () => {
+        const cur = THEMES.find(t => t.id === state.settings.themeId) || THEMES[0];
+        state.settings.themeId = cur.dark ? '3d-light' : '3d-dark';
+        applyThemeAndSettings();
+        renderMain();
+      });
+
+      // Reset Data
+      document.getElementById('btn-header-reset').addEventListener('click', () => {
+        state.artClients = [];
+        state.qaqiClients = [];
+        state.disaRecords = [];
+        state.artByNupn.clear();
+        state.qaqiByNupn.clear();
+        state.activeDrawer = null;
+        state.metadata = { facility: 'Awaiting Dataset Upload', district: '—', province: '—', period: '—', periodStart: null, periodEnd: null, reportDate: null, reportDateStr: '—', isBuchiMain: false };
+        state.activeNav = 'upload';
+        updateFacilityBar();
+        renderSidebarNav();
+        renderMain();
+        showToast('All uploaded datasets cleared cleanly.', 'info');
+      });
+
+      // Settings Shortcut
+      document.getElementById('btn-header-settings').addEventListener('click', () => {
+        state.activeNav = 'settings';
+        renderSidebarNav();
+        renderMain();
+      });
+
+      // Sidebar Collapse
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+        state.sidebarCollapsed = !state.sidebarCollapsed;
+        document.getElementById('sidebar').classList.toggle('collapsed', state.sidebarCollapsed);
+      });
+
+      // Profile Photo Upload
+      try {
+        const savedPhoto = localStorage.getItem('smartcare_profile_photo');
+        if (savedPhoto) {
+          document.getElementById('profile-photo-img').src = savedPhoto;
+          document.getElementById('profile-photo-img').classList.remove('hidden');
+          document.getElementById('profile-photo-placeholder').classList.add('hidden');
+        }
+      } catch (e) {}
+      document.getElementById('profile-photo-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById('profile-photo-img').src = reader.result;
+          document.getElementById('profile-photo-img').classList.remove('hidden');
+          document.getElementById('profile-photo-placeholder').classList.add('hidden');
+          try { localStorage.setItem('smartcare_profile_photo', reader.result); } catch (err) {}
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Support Modal (10-minute timer + manual button)
+      const openSupport = () => {
+        document.getElementById('support-modal').classList.remove('hidden');
+        document.getElementById('support-modal').classList.add('flex');
+      };
+      document.getElementById('btn-open-support').addEventListener('click', openSupport);
+      document.getElementById('btn-close-support').addEventListener('click', () => {
+        document.getElementById('support-modal').classList.add('hidden');
+        document.getElementById('support-modal').classList.remove('flex');
+      });
+      setTimeout(openSupport, 600000); // 10 minutes
+
+      // Real-time 3D Tilt & Specular Light Tracking across interactive cards
+      document.addEventListener('mousemove', (e) => {
+        const card = e.target.closest('.card-3d-interactive');
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width;
+        const y = (e.clientY - rect.top) / rect.height;
+        const rx = ((0.5 - y) * 10).toFixed(2) + 'deg';
+        const ry = ((x - 0.5) * 10).toFixed(2) + 'deg';
+        card.style.setProperty('--rx', rx);
+        card.style.setProperty('--ry', ry);
+        card.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+        card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+      });
+      document.addEventListener('mouseout', (e) => {
+        const card = e.target.closest('.card-3d-interactive');
+        if (card && !card.contains(e.relatedTarget)) {
+          card.style.removeProperty('--rx');
+          card.style.removeProperty('--ry');
+        }
+      });
+
+      applyThemeAndSettings();
+      renderSidebarNav();
+      renderMain();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  })();
+  </script>
+</body>
+</html>
